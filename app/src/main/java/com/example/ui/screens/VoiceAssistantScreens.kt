@@ -288,7 +288,7 @@ fun VoiceAssistantScreen(
                     }
                 }
 
-                // Large Elderly-Friendly Microphone Card
+                // Large Accessible Microphone Card
                 HealthcareCard(
                     containerColor = if (speechStatus.isListening) {
                         MaterialTheme.colorScheme.primaryContainer

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Elderly
 import androidx.compose.material.icons.rounded.Emergency
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Face
@@ -45,6 +44,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -260,7 +260,7 @@ fun PatientHomeScreen(
                         label = "Today",
                         containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = MaterialTheme.colorScheme.primary,
-                        icon = Icons.Rounded.Elderly
+                        icon = Icons.Rounded.Today
                     )
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -723,10 +723,16 @@ fun PatientHomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 PrimaryActionButton(
-                    text = "Life Story & Familiar Faces",
+                    text = "My Memories & Familiar Faces",
                     leadingIcon = Icons.Rounded.PhotoLibrary,
                     onClick = onOpenMemories,
                     modifier = Modifier.testTag("home_open_memory_book_button")
+                )
+                PrimaryActionButton(
+                    text = "Daily Routines, Diary & Calendar",
+                    leadingIcon = Icons.Rounded.Schedule,
+                    onClick = onOpenDailyLife,
+                    modifier = Modifier.testTag("home_explore_daily_life_button")
                 )
                 PrimaryActionButton(
                     text = if (gamesPlayedToday > 0) {
@@ -738,28 +744,20 @@ fun PatientHomeScreen(
                     onClick = onOpenGames,
                     modifier = Modifier.testTag("home_open_games_button")
                 )
-                if (todayRoutines.isEmpty() && nextEvent == null) {
-                    PrimaryActionButton(
-                        text = "Daily Routines, Diary & Calendar",
-                        leadingIcon = Icons.Rounded.Schedule,
-                        onClick = onOpenDailyLife,
-                        modifier = Modifier.testTag("home_open_daily_life_button")
-                    )
-                }
                 SecondaryOutlinedButton(
-                    text = "Open Medicine Schedule",
+                    text = "My Medicines & Schedule",
                     leadingIcon = Icons.Rounded.Medication,
                     onClick = onOpenMedicines,
                     modifier = Modifier.testTag("home_open_medicines_button")
                 )
                 SecondaryOutlinedButton(
-                    text = "Message My Caregiver",
+                    text = "Message My Family Caregiver",
                     leadingIcon = Icons.AutoMirrored.Rounded.Chat,
                     onClick = onOpenCaregiverChat,
                     modifier = Modifier.testTag("home_caregiver_chat_button")
                 )
                 SecondaryOutlinedButton(
-                    text = "Manage Family Connections",
+                    text = "My Family Connections",
                     leadingIcon = Icons.Rounded.Groups,
                     onClick = onOpenFamilyConnections,
                     modifier = Modifier.testTag("home_open_family_button")
@@ -833,7 +831,7 @@ fun PatientHomeScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "MemoryBridge AI is a supportive daily companion designed for people living with Alzheimer's disease and their caregivers. It is not a medical device, does not diagnose, treat, prevent, or reverse dementia, and does not replace doctors or emergency services.",
+                        text = "MemoryBridge AI is a supportive companion designed specifically for people living with Alzheimer's disease and their family caregivers. It is not a medical device, does not diagnose, cure, prevent, reverse, or treat Alzheimer's disease, and does not replace doctors, pharmacists, or emergency services.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("patient_medical_disclaimer")

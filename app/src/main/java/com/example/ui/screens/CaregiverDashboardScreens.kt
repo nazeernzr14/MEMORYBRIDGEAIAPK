@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Elderly
 import androidx.compose.material.icons.rounded.Emergency
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.LinkOff
@@ -35,6 +34,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Send
@@ -133,7 +133,7 @@ fun CaregiverHomeScreen(
                 borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
             ) {
                 StatusPill(
-                    label = "Caregiver Support Dashboard",
+                    label = "Family Caregiver Dashboard",
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
                     icon = Icons.Rounded.MedicalServices
@@ -146,9 +146,9 @@ fun CaregiverHomeScreen(
                 )
                 Text(
                     text = if (approvedConnections.isNotEmpty()) {
-                        "Supporting ${approvedConnections.size} approved patient${if (approvedConnections.size == 1) "" else "s"} with calm, consent-based daily visibility."
+                        "Supporting ${approvedConnections.size} connected ${if (approvedConnections.size == 1) "loved one" else "loved ones"} living with Alzheimer's disease with calm, consent-based daily visibility."
                     } else {
-                        "Accept an invitation from a patient or send a connection request using their 6-character Care Code."
+                        "Accept an invitation from your loved one or send a connection request using their 6-character Care Code."
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -318,9 +318,9 @@ fun CaregiverHomeScreen(
         if (approvedConnections.isEmpty()) {
             item {
                 EmptyStateCard(
-                    icon = Icons.Rounded.Elderly,
-                    title = "No Approved Patient Connections Yet",
-                    message = "Caregivers can only view patients who have explicitly invited or approved them. Enter a patient's Care Code below to request access."
+                    icon = Icons.Rounded.Person,
+                    title = "No Authorized Connections Yet",
+                    message = "Family caregivers and authorized family members can only view a loved one's Care Space after explicit invitation or approval. Enter their Care Code below to request access."
                 )
             }
             item {
@@ -393,7 +393,7 @@ fun CaregiverHomeScreen(
         item {
             HealthcareCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Text(
-                    text = "Caregiver Notice: MemoryBridge AI supports daily coordination with patient consent. It is not a medical device and never replaces physicians, clinical care, or local emergency services.",
+                    text = "Family Caregiver Notice: MemoryBridge AI supports authorized family caregivers with consent-based daily visibility for people living with Alzheimer's disease. It is not a medical device and never replaces physicians, clinical care, or local emergency services.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("caregiver_medical_disclaimer")
@@ -798,7 +798,7 @@ private fun ApprovedPatientCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Elderly,
+                        imageVector = Icons.Rounded.Person,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)

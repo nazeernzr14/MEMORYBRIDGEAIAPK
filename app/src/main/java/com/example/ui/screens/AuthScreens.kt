@@ -28,7 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Elderly
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Lock
@@ -149,9 +149,9 @@ fun CommonSignInScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = if (isRegistrationIntent) {
-                        "Sign in securely with Google first. On the next screen, you will confirm your full name and select Patient or Caregiver."
+                        "Sign in securely with Google first. On the next screen, you will confirm your name and choose whether you are living with Alzheimer's disease or supporting a loved one as a family caregiver."
                     } else {
-                        "One common sign-in for both Patients and Caregivers. MemoryBridge AI checks your role in Cloud Firestore and opens the right dashboard."
+                        "One sign-in for people living with Alzheimer's disease and their family caregivers. MemoryBridge AI checks your role in Cloud Firestore and opens the right dashboard."
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -178,7 +178,7 @@ fun CommonSignInScreen(
                         )
                     }
                     Text(
-                        text = "Patients control who can access their Care Space through explicit consent approvals enforced directly in Firebase Security Rules.",
+                        text = "People living with Alzheimer's disease stay in control of who can access their Care Space through explicit consent approvals enforced directly in Firebase Security Rules.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -518,9 +518,9 @@ fun RoleRegistrationScreen(
                 )
 
                 RoleSelectionCard(
-                    icon = Icons.Rounded.Elderly,
+                    icon = Icons.Rounded.Person,
                     title = stringResource(R.string.role_patient),
-                    subtitle = "Receive gentle daily orientation and approve or revoke caregiver connection requests with full consent control.",
+                    subtitle = "For people living with Alzheimer's disease—access Today's guidance, personal memories, medicine reminders, and full consent control.",
                     selected = parsedRole == UserRole.PATIENT,
                     onClick = {
                         selectedRole = UserRole.PATIENT.value
@@ -532,7 +532,7 @@ fun RoleRegistrationScreen(
                 RoleSelectionCard(
                     icon = Icons.Rounded.MedicalServices,
                     title = stringResource(R.string.role_caregiver),
-                    subtitle = "Submit a consent-gated connection request using a patient's Care Code to support their daily care.",
+                    subtitle = "For family caregivers and authorized family members—request a consent-gated connection using a Care Code to support daily routines and safety.",
                     selected = parsedRole == UserRole.CAREGIVER,
                     onClick = {
                         selectedRole = UserRole.CAREGIVER.value

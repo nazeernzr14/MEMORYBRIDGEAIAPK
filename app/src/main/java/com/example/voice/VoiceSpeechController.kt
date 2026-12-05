@@ -23,7 +23,7 @@ data class SpeechUiStatus(
 
 /**
  * Manages real Android SpeechRecognizer (STT) and TextToSpeech (TTS) lifecycle
- * with calm speech rate suitable for elderly users.
+ * with a calm, unhurried speech rate designed for people living with Alzheimer's disease.
  */
 class VoiceSpeechController(
     private val context: Context,

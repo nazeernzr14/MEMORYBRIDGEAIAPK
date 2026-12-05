@@ -128,34 +128,42 @@ private data class OnboardingPageData(
     val showIllustration: Boolean
 )
 
+object WelcomeScreenCopy {
+    const val HEADLINE = "A caring bridge between memories and everyday life"
+    const val DESCRIPTION =
+        "MemoryBridge AI is specially designed for people living with Alzheimer's disease and their caregivers, helping preserve personal memories, support daily routines, and keep loved ones connected."
+    const val HIGHLIGHT_ALZHEIMERS = "Designed specifically for Alzheimer's support."
+    const val HIGHLIGHT_DIGNITY = "Built around dignity, reassurance, and family connection."
+}
+
 private val Stage1OnboardingPages = listOf(
     OnboardingPageData(
         badge = "WELCOME",
-        title = "A calm bridge between memories and daily care",
-        description = "MemoryBridge AI supports older adults living with memory changes while keeping loved ones closely connected in real time.",
+        title = WelcomeScreenCopy.HEADLINE,
+        description = WelcomeScreenCopy.DESCRIPTION,
         highlights = listOf(
-            Icons.Rounded.HealthAndSafety to "Healthcare-focused, calm white and soft teal design",
-            Icons.Rounded.Favorite to "Built for dignity, reassurance, and daily clarity"
+            Icons.Rounded.HealthAndSafety to WelcomeScreenCopy.HIGHLIGHT_ALZHEIMERS,
+            Icons.Rounded.Favorite to WelcomeScreenCopy.HIGHLIGHT_DIGNITY
         ),
         showIllustration = true
     ),
     OnboardingPageData(
-        badge = "FOR PATIENTS",
-        title = "Clear, easy reading and gentle daily support",
-        description = "Large text, spacious buttons, and simple navigation make every screen comfortable and reassuring to use without distractions.",
+        badge = "ALZHEIMER'S SUPPORT",
+        title = "Clear, calm guidance for every part of the day",
+        description = "Large readable text, familiar faces, simple checklists, and gentle voice guidance help people living with Alzheimer's disease feel oriented and reassured without distractions.",
         highlights = listOf(
-            Icons.Rounded.AccessibilityNew to "Large readable text and generous touch targets",
-            Icons.Rounded.NotificationsActive to "Ready for medicine reminders and daily routines"
+            Icons.Rounded.AccessibilityNew to "Simple navigation, large text, and generous touch targets",
+            Icons.Rounded.NotificationsActive to "Gentle reminders for medicines, routines, and loved ones"
         ),
         showIllustration = false
     ),
     OnboardingPageData(
-        badge = "FOR CAREGIVERS",
+        badge = "FOR FAMILY CAREGIVERS",
         title = "Stay connected through one private Care Code",
-        description = "Caregivers pair with their patient's Care Space using a simple 6-character Care Code—keeping care coordinated and private.",
+        description = "Family caregivers and authorized family members connect using a simple 6-character Care Code—supporting daily routines, medicines, and safety with full patient consent.",
         highlights = listOf(
-            Icons.Rounded.Link to "Instant patient–caregiver pairing via Care Code",
-            Icons.Rounded.Groups to "Role-tailored dashboards with real-time cloud sync"
+            Icons.Rounded.Link to "Consent-based pairing via a private 6-character Care Code",
+            Icons.Rounded.Groups to "Authorized family visibility with real-time cloud sync"
         ),
         showIllustration = false
     )
@@ -232,7 +240,7 @@ fun OnboardingScreen(
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_memorybridge_onboarding_1796445787438),
-                                contentDescription = "Illustration of an older adult and caregiver connected gently",
+                                contentDescription = "Illustration of a person living with Alzheimer's disease and a family caregiver connected gently",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -264,15 +272,15 @@ fun OnboardingScreen(
                                 )
                             }
                             Text(
-                                text = if (pageIndex == 1) "Designed for Older Adults" else "Real-Time Family Care",
+                                text = if (pageIndex == 1) "Built for Alzheimer's Support" else "Connected Family Care",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = if (pageIndex == 1) {
-                                    "Uncluttered white surfaces, calm clinical teal highlights, and dependable layout structure."
+                                    "Uncluttered white surfaces, calm clinical teal highlights, and predictable layouts that reduce daily confusion."
                                 } else {
-                                    "Private cloud synchronization protected by verified Firebase Authentication and zero-trust rules."
+                                    "Private cloud synchronization for authorized family members, protected by Firebase Authentication and zero-trust rules."
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

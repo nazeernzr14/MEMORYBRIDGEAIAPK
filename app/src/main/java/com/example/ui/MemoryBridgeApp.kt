@@ -23,9 +23,11 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Dashboard
@@ -33,12 +35,14 @@ import androidx.compose.material.icons.rounded.Emergency
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -163,24 +167,10 @@ private data class DashboardDestination(
 private val PatientDestinations = listOf(
     DashboardDestination(
         route = MemoryBridgeRoutes.PATIENT_HOME,
-        labelRes = R.string.nav_home,
-        selectedIcon = Icons.Rounded.Home,
-        unselectedIcon = Icons.Outlined.Home,
+        labelRes = R.string.nav_today,
+        selectedIcon = Icons.Rounded.Today,
+        unselectedIcon = Icons.Outlined.Today,
         testTag = "nav_patient_home"
-    ),
-    DashboardDestination(
-        route = MemoryBridgeRoutes.PATIENT_DAILY_LIFE,
-        labelRes = R.string.nav_daily_life,
-        selectedIcon = Icons.Rounded.CalendarMonth,
-        unselectedIcon = Icons.Outlined.CalendarMonth,
-        testTag = "nav_patient_daily"
-    ),
-    DashboardDestination(
-        route = MemoryBridgeRoutes.PATIENT_MEDICINES,
-        labelRes = R.string.nav_medicines,
-        selectedIcon = Icons.Rounded.Medication,
-        unselectedIcon = Icons.Outlined.Medication,
-        testTag = "nav_patient_medicines"
     ),
     DashboardDestination(
         route = MemoryBridgeRoutes.PATIENT_MEMORIES,
@@ -190,11 +180,25 @@ private val PatientDestinations = listOf(
         testTag = "nav_patient_memories"
     ),
     DashboardDestination(
+        route = MemoryBridgeRoutes.PATIENT_MEDICINES,
+        labelRes = R.string.nav_medicines,
+        selectedIcon = Icons.Rounded.Medication,
+        unselectedIcon = Icons.Outlined.Medication,
+        testTag = "nav_patient_medicines"
+    ),
+    DashboardDestination(
         route = MemoryBridgeRoutes.PATIENT_FAMILY,
-        labelRes = R.string.nav_care_hub,
+        labelRes = R.string.nav_family,
         selectedIcon = Icons.Rounded.Groups,
         unselectedIcon = Icons.Outlined.Groups,
         testTag = "nav_patient_family"
+    ),
+    DashboardDestination(
+        route = MemoryBridgeRoutes.PATIENT_SOS,
+        labelRes = R.string.nav_help,
+        selectedIcon = Icons.Rounded.HealthAndSafety,
+        unselectedIcon = Icons.Outlined.HealthAndSafety,
+        testTag = "nav_patient_help"
     )
 )
 
@@ -792,7 +796,7 @@ private fun PatientDashboardShell(
 
     AdaptiveDashboardScaffold(
         title = stringResource(R.string.app_name),
-        subtitle = "Patient Care Space",
+        subtitle = "Alzheimer's Support Space",
         destinations = PatientDestinations,
         currentRoute = currentRoute,
         quickActionIcon = Icons.Rounded.Mic,
@@ -1197,7 +1201,7 @@ private fun CaregiverDashboardShell(
 
     AdaptiveDashboardScaffold(
         title = stringResource(R.string.app_name),
-        subtitle = activeConnection?.let { "Supporting ${it.patientName}" } ?: "Caregiver Companion",
+        subtitle = activeConnection?.let { "Supporting ${it.patientName}" } ?: "Family Caregiver Space",
         destinations = CaregiverDestinations,
         currentRoute = currentRoute,
         quickActionIcon = Icons.Rounded.Emergency,

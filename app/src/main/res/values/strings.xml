@@ -18,14 +18,17 @@
 
     <!-- Notification Channels -->
     <string name="channel_reminders_name">Medicine &amp; Daily Reminders</string>
-    <string name="channel_reminders_desc">Gentle daily reminders for medicines and routines.</string>
+    <string name="channel_reminders_desc">Calm daily reminders for medicines, routines, and appointments.</string>
     <string name="channel_alerts_name">Emergency Care Alerts</string>
-    <string name="channel_alerts_desc">High-priority alerts shared between patients and caregivers.</string>
+    <string name="channel_alerts_desc">High-priority alerts shared between people living with Alzheimer\'s disease and authorized family caregivers.</string>
 
     <!-- Primary Navigation -->
     <string name="nav_home">Home</string>
+    <string name="nav_today">Today</string>
     <string name="nav_memories">Memories</string>
     <string name="nav_medicines">Medicines</string>
+    <string name="nav_family">Family</string>
+    <string name="nav_help">Help</string>
     <string name="nav_daily_life">Daily Life</string>
     <string name="nav_games">Games</string>
     <string name="nav_assistant">Assistant</string>
@@ -37,8 +40,8 @@
     <string name="nav_alerts">Alerts</string>
 
     <!-- Major Screen Titles -->
-    <string name="title_patient_home">Welcome Home</string>
-    <string name="title_caregiver_home">Caregiver Dashboard</string>
+    <string name="title_patient_home">Today</string>
+    <string name="title_caregiver_home">Family Caregiver Dashboard</string>
     <string name="title_memory_book">Memory Book</string>
     <string name="title_medicines">Medicines &amp; Schedule</string>
     <string name="title_daily_life">Daily Life &amp; Diary</string>

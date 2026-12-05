@@ -4,6 +4,7 @@ import com.example.data.model.FamilyMember
 import com.example.data.model.MemoryCategory
 import com.example.data.model.RelationshipCategory
 import com.example.navigation.MemoryBridgeRoutes
+import com.example.ui.screens.WelcomeScreenCopy
 import com.example.ui.screens.buildFamiliarFaceHeadline
 import com.example.ui.screens.buildFamiliarFaceSpokenIntro
 import com.example.voice.VoiceCommandOutcome
@@ -36,6 +37,35 @@ class AlzheimersCoreExperienceTest {
         consentedCaregiverNames = listOf("Aisha Patel"),
         safePlaceNames = listOf("Home", "Springfield Clinic")
     )
+
+    @Test
+    fun welcomeScreen_usesExactAlzheimersSpecificCopy() {
+        assertEquals(
+            "A caring bridge between memories and everyday life",
+            WelcomeScreenCopy.HEADLINE
+        )
+        assertEquals(
+            "MemoryBridge AI is specially designed for people living with Alzheimer's disease and their caregivers, helping preserve personal memories, support daily routines, and keep loved ones connected.",
+            WelcomeScreenCopy.DESCRIPTION
+        )
+        assertEquals(
+            "Designed specifically for Alzheimer's support.",
+            WelcomeScreenCopy.HIGHLIGHT_ALZHEIMERS
+        )
+        assertEquals(
+            "Built around dignity, reassurance, and family connection.",
+            WelcomeScreenCopy.HIGHLIGHT_DIGNITY
+        )
+        val combined = listOf(
+            WelcomeScreenCopy.HEADLINE,
+            WelcomeScreenCopy.DESCRIPTION,
+            WelcomeScreenCopy.HIGHLIGHT_ALZHEIMERS,
+            WelcomeScreenCopy.HIGHLIGHT_DIGNITY
+        ).joinToString(" ").lowercase()
+        assertFalse(combined.contains("older adult"))
+        assertFalse(combined.contains("elderly"))
+        assertFalse(combined.contains("senior"))
+    }
 
     @Test
     fun personalMemoryAssistant_answersWhoAmI_strictlyFromSavedProfile() {

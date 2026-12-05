@@ -1,6 +1,6 @@
 {
   "name": "MemoryBridge AI",
-  "description": "Healthcare memory care and caregiver companion app connecting dementia patients and caregivers in real time.",
+  "description": "MemoryBridge AI is specially designed for people living with Alzheimer's disease and their family caregivers, helping preserve personal memories, support daily routines, and keep loved ones connected.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

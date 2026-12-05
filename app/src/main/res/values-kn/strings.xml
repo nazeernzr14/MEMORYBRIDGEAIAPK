@@ -24,8 +24,11 @@
 
     <!-- Primary Navigation -->
     <string name="nav_home">ಮುಖಪುಟ</string>
+    <string name="nav_today">ಇಂದು</string>
     <string name="nav_memories">ನೆನಪುಗಳು</string>
     <string name="nav_medicines">ಔಷಧಿಗಳು</string>
+    <string name="nav_family">ಕುಟುಂಬ</string>
+    <string name="nav_help">ಸಹಾಯ</string>
     <string name="nav_daily_life">ದೈನಂದಿನ ಜೀವನ</string>
     <string name="nav_games">ಆಟಗಳು</string>
     <string name="nav_assistant">ಸಹಾಯಕ</string>

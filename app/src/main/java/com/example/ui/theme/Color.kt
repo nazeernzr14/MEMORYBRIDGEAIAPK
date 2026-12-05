@@ -60,7 +60,7 @@ val OnAccessibleRedDark = Color(0xFF7F1D1D)
 val SoftErrorContainerDark = Color(0xFF991B1B)
 val OnSoftErrorContainerDark = Color(0xFFFEE2E2)
 
-// Stage 8 High Contrast Light Palette (WCAG AAA visibility for elderly / low-vision users)
+// Stage 8 High Contrast Light Palette (WCAG AAA visibility for Alzheimer's & low-vision accessibility)
 val HcLightPrimary = Color(0xFF00455C)
 val HcLightOnPrimary = Color(0xFFFFFFFF)
 val HcLightPrimaryContainer = Color(0xFFD6F3FA)

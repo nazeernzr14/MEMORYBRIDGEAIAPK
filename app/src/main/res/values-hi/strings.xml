@@ -24,8 +24,11 @@
 
     <!-- Primary Navigation -->
     <string name="nav_home">होम</string>
+    <string name="nav_today">आज</string>
     <string name="nav_memories">यादें</string>
     <string name="nav_medicines">दवाएं</string>
+    <string name="nav_family">परिवार</string>
+    <string name="nav_help">सहायता</string>
     <string name="nav_daily_life">दैनिक जीवन</string>
     <string name="nav_games">खेल</string>
     <string name="nav_assistant">सहायक</string>
