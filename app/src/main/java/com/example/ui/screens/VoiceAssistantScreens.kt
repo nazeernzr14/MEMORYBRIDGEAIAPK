@@ -1,10 +1,11 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -145,16 +146,6 @@ fun VoiceAssistantScreen(
         onNavigateRoute(route)
     }
 
-    val micPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            speechController.startListening()
-        } else {
-            onShowMessage("Microphone permission was not granted. You can type your command below anytime.")
-        }
-    }
-
     if (showHistoryScreen) {
         BackHandler { showHistoryScreen = false }
         VoiceHistoryScreen(
@@ -187,11 +178,16 @@ fun VoiceAssistantScreen(
                 TextButton(
                     onClick = {
                         showMicRationaleDialog = false
-                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        val settingsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                        }
+                        if (!context.launchActivitySafely(settingsIntent)) {
+                            onShowMessage("Open Android Settings > Apps > MemoryBridge AI > Permissions and allow Microphone.")
+                        }
                     },
                     modifier = Modifier.testTag("confirm_mic_rationale_button")
                 ) {
-                    Text("Continue")
+                    Text("Open App Settings")
                 }
             },
             dismissButton = {
