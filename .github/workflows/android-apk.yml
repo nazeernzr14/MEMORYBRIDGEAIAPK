@@ -2,14 +2,6 @@ name: Build MemoryBridge AI APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "app/**"
-      - "gradle/**"
-      - "*.gradle.kts"
-      - "gradle.properties"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -34,6 +26,62 @@ jobs:
 
       - name: Install required Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Restore Firebase configuration
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Add a repository Actions secret named GOOGLE_SERVICES_JSON containing the complete app/google-services.json file."
+            exit 1
+          fi
+
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from xml.sax.saxutils import escape
+
+          config = json.loads(Path("app/google-services.json").read_text(encoding="utf-8"))
+          package_name = "com.memorybridge.ai"
+          clients = config.get("client", [])
+          matching = [
+              client for client in clients
+              if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == package_name
+          ]
+          if not matching:
+              raise SystemExit(f"google-services.json has no Android client for {package_name}")
+
+          web_client = next(
+              (
+                  oauth.get("client_id")
+                  for client in matching
+                  for oauth in client.get("oauth_client", [])
+                  if oauth.get("client_type") == 3 and oauth.get("client_id")
+              ),
+              None,
+          )
+          if not web_client:
+              raise SystemExit("No Web OAuth client (client_type 3) found. Enable Google Sign-In and add a Web client in Firebase Authentication.")
+
+          firebase_config = json.loads(Path("firebase.json").read_text(encoding="utf-8"))
+          firestore_entries = firebase_config.get("firestore", [])
+          database_id = firestore_entries[0].get("database") if firestore_entries else None
+          if not database_id:
+              raise SystemExit("Could not read the Firestore database ID from firebase.json")
+
+          resources = Path("app/src/main/res/values/firebase_applet_config.xml")
+          resources.parent.mkdir(parents=True, exist_ok=True)
+          resources.write_text(
+              "<resources>\n"
+              f'    <string name="firestore_database_id" translatable="false">{escape(database_id)}</string>\n'
+              '    <string name="recaptcha_site_key" translatable="false"></string>\n'
+              "</resources>\n",
+              encoding="utf-8",
+          )
+          print(f"Firebase configuration restored for {package_name}; Firestore database: {database_id}")
+          PY
 
       - name: Create temporary debug signing key
         run: |
