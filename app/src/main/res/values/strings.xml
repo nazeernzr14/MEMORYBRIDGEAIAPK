@@ -1,0 +1,194 @@
+<resources>
+    <string name="app_name">MemoryBridge AI</string>
+    <string name="app_tagline">Every Memory Matters. Every Moment Connected.</string>
+    <string name="action_get_started">Get Started</string>
+    <string name="action_sign_in">Sign In</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_save">Save Changes</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_copy_code">Copy Code</string>
+    <string name="role_patient">Patient</string>
+    <string name="role_caregiver">Caregiver</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_reminders_name">Medicine &amp; Daily Reminders</string>
+    <string name="channel_reminders_desc">Gentle daily reminders for medicines and routines.</string>
+    <string name="channel_alerts_name">Emergency Care Alerts</string>
+    <string name="channel_alerts_desc">High-priority alerts shared between patients and caregivers.</string>
+
+    <!-- Primary Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_memories">Memories</string>
+    <string name="nav_medicines">Medicines</string>
+    <string name="nav_daily_life">Daily Life</string>
+    <string name="nav_games">Games</string>
+    <string name="nav_assistant">Assistant</string>
+    <string name="nav_safety">Safety</string>
+    <string name="nav_account">Account</string>
+    <string name="nav_care_hub">Care Hub</string>
+    <string name="nav_patients">Patients</string>
+    <string name="nav_messages">Messages</string>
+    <string name="nav_alerts">Alerts</string>
+
+    <!-- Major Screen Titles -->
+    <string name="title_patient_home">Welcome Home</string>
+    <string name="title_caregiver_home">Caregiver Dashboard</string>
+    <string name="title_memory_book">Memory Book</string>
+    <string name="title_medicines">Medicines &amp; Schedule</string>
+    <string name="title_daily_life">Daily Life &amp; Diary</string>
+    <string name="title_brain_games">Brain Activities</string>
+    <string name="title_voice_assistant">MemoryBridge Assistant</string>
+    <string name="title_emergency_sos">Emergency SOS</string>
+    <string name="title_safe_places">Safe Places</string>
+    <string name="title_caregiver_chat">Caregiver Messages</string>
+
+    <!-- Stage 8: Profile & Edit Profile -->
+    <string name="screen_user_profile">My Profile</string>
+    <string name="screen_edit_profile">Edit Profile</string>
+    <string name="profile_edit_button">Edit Profile</string>
+    <string name="profile_change_photo">Change Profile Photo</string>
+    <string name="profile_full_name">Full Name</string>
+    <string name="profile_preferred_name">Preferred Name (Optional)</string>
+    <string name="profile_email">Registered Email</string>
+    <string name="profile_role">Account Role</string>
+    <string name="profile_role_locked_note">Account role is locked for safety and cannot be changed here.</string>
+    <string name="profile_phone">Phone Number</string>
+    <string name="profile_dob">Date of Birth (Optional)</string>
+    <string name="profile_personal_note">Personal Note (Optional)</string>
+    <string name="profile_emergency_name">Emergency Contact Name</string>
+    <string name="profile_emergency_phone">Emergency Contact Phone</string>
+    <string name="profile_saved_success">Profile saved successfully.</string>
+    <string name="profile_photo_uploading">Uploading profile photo…</string>
+
+    <!-- Stage 8: Settings Dashboard -->
+    <string name="screen_settings">App Settings</string>
+    <string name="settings_general_section">General Settings</string>
+    <string name="settings_reminders_section">Reminder Settings</string>
+    <string name="settings_privacy_section">Privacy &amp; Data</string>
+    <string name="settings_accessibility_section">Accessibility</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_theme">App Theme</string>
+    <string name="settings_theme_system">System Default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_sound">App Sound Effects</string>
+    <string name="settings_time_24h">Use 24-Hour Clock</string>
+    <string name="settings_date_format">Date Format</string>
+    <string name="settings_snooze_duration">Reminder Snooze Duration</string>
+    <string name="settings_notifications_title">Notification Preferences</string>
+    <string name="settings_notifications_subtitle">Choose which reminders and alerts notify you</string>
+    <string name="settings_accessibility_title">Accessibility Settings</string>
+    <string name="settings_accessibility_subtitle">Text size, high contrast, voice &amp; simplified layout</string>
+    <string name="settings_language_title">Language Settings</string>
+    <string name="settings_language_subtitle">English, ಕನ್ನಡ (Kannada), हिन्दी (Hindi)</string>
+    <string name="settings_privacy_title">Privacy Dashboard</string>
+    <string name="settings_privacy_subtitle">Control caregiver permissions and data sharing</string>
+    <string name="settings_data_mgmt_title">Data Management &amp; Export</string>
+    <string name="settings_data_mgmt_subtitle">Review stored records, export JSON, or delete data</string>
+
+    <!-- Stage 8: Notification Settings -->
+    <string name="screen_notification_settings">Notification Settings</string>
+    <string name="notif_medicine">Medicine Reminders</string>
+    <string name="notif_medicine_desc">Alerts when it is time to take prescribed medicines</string>
+    <string name="notif_routine">Daily Routine Reminders</string>
+    <string name="notif_routine_desc">Gentle prompts for meals, walks, and daily activities</string>
+    <string name="notif_events">Calendar Events</string>
+    <string name="notif_events_desc">Reminders for doctor visits, birthdays, and family events</string>
+    <string name="notif_caregiver_messages">Caregiver Messages</string>
+    <string name="notif_caregiver_messages_desc">Notifications when connected caregivers send messages</string>
+    <string name="notif_emergency_alerts">Emergency Alerts</string>
+    <string name="notif_emergency_alerts_desc">Critical SOS safety alerts between you and caregivers</string>
+    <string name="notif_memory_updates">Memory Updates</string>
+    <string name="notif_memory_updates_desc">Notifications when family memories are added or updated</string>
+    <string name="notif_general">General Announcements</string>
+    <string name="notif_general_desc">Helpful care tips and app updates</string>
+    <string name="notif_emergency_disable_title">Disable Emergency Alerts?</string>
+    <string name="notif_emergency_disable_body">Turning off Emergency Alerts may delay critical SOS notifications during an urgent situation. Are you sure you want to disable them?</string>
+    <string name="notif_emergency_disable_confirm">Disable Alerts</string>
+
+    <!-- Stage 8: Accessibility Settings -->
+    <string name="screen_accessibility_settings">Accessibility Settings</string>
+    <string name="a11y_text_size">Text Size</string>
+    <string name="a11y_text_small">Small</string>
+    <string name="a11y_text_normal">Normal</string>
+    <string name="a11y_text_large">Large</string>
+    <string name="a11y_text_extra_large">Extra Large</string>
+    <string name="a11y_preview_title">Live Readability Preview</string>
+    <string name="a11y_preview_sample">Good morning! Remember to take your morning medicine and enjoy a calm walk today.</string>
+    <string name="a11y_high_contrast">High Contrast Mode</string>
+    <string name="a11y_high_contrast_desc">Stronger borders and maximum text contrast for low vision</string>
+    <string name="a11y_reduced_motion">Reduce Animations</string>
+    <string name="a11y_reduced_motion_desc">Minimize motion and screen transitions for visual comfort</string>
+    <string name="a11y_simplified_ui">Simplified Interface</string>
+    <string name="a11y_simplified_ui_desc">Larger spacing and cleaner cards with fewer distractions</string>
+    <string name="a11y_voice_assistant">Voice Assistant</string>
+    <string name="a11y_voice_assistant_desc">Enable voice commands and spoken replies</string>
+    <string name="a11y_spoken_notifications">Spoken Reminders</string>
+    <string name="a11y_spoken_notifications_desc">Read important reminders aloud using Text-to-Speech</string>
+
+    <!-- Stage 8: Language Settings -->
+    <string name="screen_language_settings">Language Settings</string>
+    <string name="lang_subtitle">Select your preferred language. Changes apply immediately across the app.</string>
+    <string name="lang_english">English</string>
+    <string name="lang_kannada">ಕನ್ನಡ (Kannada)</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+    <string name="lang_applied_banner">App language updated immediately.</string>
+
+    <!-- Stage 8: Privacy Dashboard & Caregiver Permissions -->
+    <string name="screen_privacy_dashboard">Privacy Dashboard</string>
+    <string name="screen_caregiver_permissions">Caregiver Permissions</string>
+    <string name="privacy_global_controls">Personal Data Sharing Controls</string>
+    <string name="privacy_diary_sharing">Allow Shared Diary Viewing</string>
+    <string name="privacy_diary_sharing_desc">Private diary entries are always locked. Turning this off hides even shared diary entries from all caregivers.</string>
+    <string name="privacy_mood_sharing">Share Mood Records</string>
+    <string name="privacy_mood_sharing_desc">Allow authorized caregivers to see mood entries you marked as shared.</string>
+    <string name="privacy_game_sharing">Share Brain Game Progress</string>
+    <string name="privacy_game_sharing_desc">Allow authorized caregivers to view cognitive game summaries.</string>
+    <string name="privacy_location_sharing">Share Location During Emergency SOS</string>
+    <string name="privacy_location_sharing_desc">Include your current location only when you trigger Emergency SOS.</string>
+    <string name="privacy_connected_caregivers">Connected Caregivers</string>
+    <string name="privacy_manage_permissions">Manage Permissions</string>
+    <string name="privacy_revoke_access">Revoke Access</string>
+    <string name="privacy_revoke_title">Revoke Caregiver Access?</string>
+    <string name="privacy_revoke_body">This caregiver will immediately lose access to your memories, medicines, routines, messages, and alerts.</string>
+    <string name="privacy_least_privilege_note">Only you can grant or revoke permissions. Caregivers can never grant themselves access.</string>
+    <string name="privacy_reset_least_privilege">Reset to Least Privilege</string>
+    <string name="perm_view_memories">View Memories</string>
+    <string name="perm_add_memories">Add New Memories</string>
+    <string name="perm_edit_memories">Edit Existing Memories</string>
+    <string name="perm_view_shared_diary">View Shared Diary Entries</string>
+    <string name="perm_view_med_schedules">View Medicine Schedules</string>
+    <string name="perm_manage_med_schedules">Manage Medicine Reminder Times</string>
+    <string name="perm_view_med_history">View Medicine History</string>
+    <string name="perm_view_routines">View Daily Routines</string>
+    <string name="perm_view_moods">View Shared Mood Records</string>
+    <string name="perm_view_games">View Game Progress</string>
+    <string name="perm_receive_sos">Receive Emergency SOS Alerts</string>
+    <string name="perm_view_sos_location">View Location During Emergency SOS</string>
+
+    <!-- Stage 8: Data Management, Export & Deletion -->
+    <string name="screen_data_management">Data Management</string>
+    <string name="screen_export_data">Export My Data</string>
+    <string name="screen_delete_data">Delete Personal Data</string>
+    <string name="screen_delete_account">Delete Account</string>
+    <string name="data_inventory_title">Your Stored Personal Records</string>
+    <string name="data_export_button">Export My Data (JSON)</string>
+    <string name="data_export_desc">Download a readable JSON copy containing only your own personal records. Other users\' private data is never included.</string>
+    <string name="data_export_generate">Generate JSON Export</string>
+    <string name="data_export_save_file">Save JSON File to Device</string>
+    <string name="data_delete_selective_title">Delete Specific Personal Data</string>
+    <string name="data_delete_account_title">Delete Account Permanently</string>
+    <string name="data_retention_notice">Legal &amp; Safety Retention Notice: Deleting your data removes your personal records, photos, and connections from active MemoryBridge AI storage. We do not promise deletion of minimal audit or legal compliance records where retention is required by applicable law.</string>
+    <string name="delete_reauth_title">Step 1: Verify Your Identity</string>
+    <string name="delete_reauth_desc">Before permanently deleting your account, please sign in with Google again to confirm it is really you.</string>
+    <string name="delete_reauth_button">Re-authenticate with Google</string>
+    <string name="delete_reauth_verified">Identity verified. You may now confirm permanent deletion.</string>
+    <string name="delete_type_confirm_label">Type DELETE to confirm permanent account removal</string>
+    <string name="delete_account_final_button">Permanently Delete My Account</string>
+</resources>

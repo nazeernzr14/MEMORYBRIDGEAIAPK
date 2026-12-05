@@ -1,0 +1,6 @@
+{
+  "name": "MemoryBridge AI",
+  "description": "Healthcare memory care and caregiver companion app connecting dementia patients and caregivers in real time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

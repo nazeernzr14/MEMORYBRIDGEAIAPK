@@ -1,0 +1,38 @@
+# IDE & Build Files
+*.iml
+.gradle/
+.kotlin/
+.idea/
+/local.properties
+local.properties
+.DS_Store
+/build/
+app/build/
+.build-outputs/
+/captures/
+.externalNativeBuild/
+.cxx/
+*-debug.log
+
+# Secrets, Credentials & Signing Keys (NEVER COMMIT)
+.env
+.env.local
+.env.*.local
+*.jks
+*.keystore
+*.keystore.base64
+*.p12
+*.pem
+keystore.properties
+signing.properties
+service-account*.json
+*-firebase-adminsdk-*.json
+
+# Firebase Environment-Specific Configuration (use app/google-services.json.example instead)
+app/google-services.json
+app/src/main/res/values/firebase_applet_config.xml
+
+# Generated Android Release Artifacts
+*.apk
+*.aab
+*.ap_

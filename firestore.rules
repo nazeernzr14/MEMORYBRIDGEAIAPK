@@ -1,0 +1,1904 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function authEmailLower() {
+      return isSignedIn() && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isValidMemberList(listVal, requiredPatientUid) {
+      return listVal is list &&
+             listVal.size() >= 1 &&
+             listVal.size() <= 10 &&
+             listVal[0] is string &&
+             requiredPatientUid in listVal;
+    }
+
+    // Verifies explicit patient consent on /caregiverConnections/{patientUid}_{caregiverUid}
+    function hasPatientConsent(patientUid, caregiverUid) {
+      let connPath = /databases/$(database)/documents/caregiverConnections/$(patientUid + '_' + caregiverUid);
+      return exists(connPath) &&
+             get(connPath).data.status == 'ACCEPTED' &&
+             get(connPath).data.patientConsent == true;
+    }
+
+    // Verifies both patient consent AND explicit edit-memory permission granted by the Patient
+    function hasMemoryEditPermission(patientUid, caregiverUid) {
+      let connPath = /databases/$(database)/documents/caregiverConnections/$(patientUid + '_' + caregiverUid);
+      return exists(connPath) &&
+             get(connPath).data.status == 'ACCEPTED' &&
+             get(connPath).data.patientConsent == true &&
+             get(connPath).data.canEditMemories == true;
+    }
+
+    // Verifies both patient consent AND explicit schedule-management permission granted by the Patient
+    function hasMedicineSchedulePermission(patientUid, caregiverUid) {
+      let connPath = /databases/$(database)/documents/caregiverConnections/$(patientUid + '_' + caregiverUid);
+      return exists(connPath) &&
+             get(connPath).data.status == 'ACCEPTED' &&
+             get(connPath).data.patientConsent == true &&
+             ('canManageMedicineSchedules' in get(connPath).data) &&
+             get(connPath).data.canManageMedicineSchedules == true;
+    }
+
+    // Stage 8: Verifies patient consent AND granular per-caregiver permission toggle (backward-compatible if key omitted on legacy connections, immediately blocks when explicitly false or revoked)
+    function hasCaregiverPermission(patientUid, caregiverUid, permKey) {
+      let connPath = /databases/$(database)/documents/caregiverConnections/$(patientUid + '_' + caregiverUid);
+      return exists(connPath) &&
+             get(connPath).data.status == 'ACCEPTED' &&
+             get(connPath).data.patientConsent == true &&
+             (!(permKey in get(connPath).data) || get(connPath).data[permKey] == true);
+    }
+
+    // Stage 8: Verifies patient's global privacySettings sharing toggle (defaults to true until patient explicitly sets false)
+    function isPrivacySharingEnabled(patientUid, fieldKey) {
+      let privPath = /databases/$(database)/documents/privacySettings/$(patientUid);
+      return !exists(privPath) ||
+             !(fieldKey in get(privPath).data) ||
+             get(privPath).data[fieldKey] == true;
+    }
+
+    // Verifies a patient-initiated pending invitation addressed to the authenticated caregiver's email
+    function hasValidPendingInvitation(invitationId, patientUid, careSpaceId, canEdit) {
+      let invPath = /databases/$(database)/documents/caregiverInvitations/$(invitationId);
+      return isValidId(invitationId) &&
+             authEmailLower() != '' &&
+             exists(invPath) &&
+             get(invPath).data.patientUid == patientUid &&
+             get(invPath).data.careSpaceId == careSpaceId &&
+             get(invPath).data.status == 'PENDING' &&
+             get(invPath).data.canEditMemories == canEdit &&
+             get(invPath).data.invitedCaregiverEmail == authEmailLower();
+    }
+
+    function isValidHttpsOrEmpty(urlVal) {
+      return urlVal is string &&
+             urlVal.size() <= 1000 &&
+             (urlVal == '' || urlVal.matches('^https://.*'));
+    }
+
+    function isValidImageUrlList(urls) {
+      return urls is list &&
+             urls.size() <= 5 &&
+             (urls.size() < 1 || (urls[0] is string && urls[0].size() <= 1000 && urls[0].matches('^https://.*'))) &&
+             (urls.size() < 2 || (urls[1] is string && urls[1].size() <= 1000 && urls[1].matches('^https://.*'))) &&
+             (urls.size() < 3 || (urls[2] is string && urls[2].size() <= 1000 && urls[2].matches('^https://.*'))) &&
+             (urls.size() < 4 || (urls[3] is string && urls[3].size() <= 1000 && urls[3].matches('^https://.*'))) &&
+             (urls.size() < 5 || (urls[4] is string && urls[4].size() <= 1000 && urls[4].matches('^https://.*')));
+    }
+
+    function isValidStoragePathList(paths, expectedSize) {
+      return paths is list &&
+             paths.size() <= 5 &&
+             paths.size() == expectedSize &&
+             (paths.size() < 1 || (paths[0] is string && paths[0].size() <= 300)) &&
+             (paths.size() < 2 || (paths[1] is string && paths[1].size() <= 300)) &&
+             (paths.size() < 3 || (paths[2] is string && paths[2].size() <= 300)) &&
+             (paths.size() < 4 || (paths[3] is string && paths[3].size() <= 300)) &&
+             (paths.size() < 5 || (paths[4] is string && paths[4].size() <= 300));
+    }
+
+    function isValidTimeToken(t) {
+      return t is string && t.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidReminderTimes(times) {
+      return times is list &&
+             times.size() >= 1 &&
+             times.size() <= 8 &&
+             isValidTimeToken(times[0]) &&
+             (times.size() < 2 || isValidTimeToken(times[1])) &&
+             (times.size() < 3 || isValidTimeToken(times[2])) &&
+             (times.size() < 4 || isValidTimeToken(times[3])) &&
+             (times.size() < 5 || isValidTimeToken(times[4])) &&
+             (times.size() < 6 || isValidTimeToken(times[5])) &&
+             (times.size() < 7 || isValidTimeToken(times[6])) &&
+             (times.size() < 8 || isValidTimeToken(times[7]));
+    }
+
+    function isValidWeekday(d) {
+      return d is int && d >= 1 && d <= 7;
+    }
+
+    function isValidSelectedDays(days) {
+      return days is list &&
+             days.size() <= 7 &&
+             (days.size() < 1 || isValidWeekday(days[0])) &&
+             (days.size() < 2 || isValidWeekday(days[1])) &&
+             (days.size() < 3 || isValidWeekday(days[2])) &&
+             (days.size() < 4 || isValidWeekday(days[3])) &&
+             (days.size() < 5 || isValidWeekday(days[4])) &&
+             (days.size() < 6 || isValidWeekday(days[5])) &&
+             (days.size() < 7 || isValidWeekday(days[6]));
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUserProfile(data) {
+      return data.uid is string && isValidId(data.uid) &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.role is string && data.role in ['PATIENT', 'CAREGIVER'] &&
+             isValidHttpsOrEmpty(data.profileImageUrl) &&
+             (!('profileStoragePath' in data) || (data.profileStoragePath is string && data.profileStoragePath.size() <= 300)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 32)) &&
+             (!('preferredName' in data) || (data.preferredName is string && data.preferredName.size() <= 80)) &&
+             (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 32)) &&
+             (!('personalNote' in data) || (data.personalNote is string && data.personalNote.size() <= 400)) &&
+             data.emailVerified is bool &&
+             data.accountStatus is string && data.accountStatus in ['ACTIVE', 'DEACTIVATED'] &&
+             data.careSpaceId is string && data.careSpaceId.size() <= 128 &&
+             data.careCode is string && data.careCode.size() <= 16 &&
+             data.emergencyContactName is string && data.emergencyContactName.size() <= 80 &&
+             data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 32 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCareSpace(data) {
+      return data.patientUid is string && isValidId(data.patientUid) &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+             data.careCode is string && data.careCode.size() >= 6 && data.careCode.size() <= 12 &&
+             data.careCode.matches('^[A-Z0-9]+$') &&
+             isValidMemberList(data.memberUids, data.patientUid) &&
+             data.emergencyContactName is string && data.emergencyContactName.size() <= 80 &&
+             data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 32 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCareCode(data) {
+      return data.careSpaceId is string && isValidId(data.careSpaceId) &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCaregiverConnection(data) {
+      return data.connectionId is string && isValidId(data.connectionId) &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+             data.caregiverUid is string && isValidId(data.caregiverUid) &&
+             data.caregiverUid != data.patientUid &&
+             data.connectionId == data.patientUid + '_' + data.caregiverUid &&
+             data.caregiverName is string && data.caregiverName.size() >= 1 && data.caregiverName.size() <= 80 &&
+             data.caregiverEmail is string && data.caregiverEmail.size() <= 160 &&
+             data.careSpaceId is string && isValidId(data.careSpaceId) &&
+             data.careCodeUsed is string && data.careCodeUsed.size() >= 6 && data.careCodeUsed.size() <= 12 &&
+             data.status is string && data.status in ['PENDING', 'ACCEPTED', 'REJECTED', 'REVOKED'] &&
+             data.patientConsent is bool &&
+             ((data.status == 'ACCEPTED' && data.patientConsent == true) || (data.status != 'ACCEPTED' && data.patientConsent == false)) &&
+             data.canEditMemories is bool &&
+             (data.patientConsent == true || data.canEditMemories == false) &&
+             (!('canManageMedicineSchedules' in data) || (data.canManageMedicineSchedules is bool && (data.patientConsent == true || data.canManageMedicineSchedules == false))) &&
+             (!('canViewMemories' in data) || data.canViewMemories is bool) &&
+             (!('canAddMemories' in data) || data.canAddMemories is bool) &&
+             (!('canViewSharedDiary' in data) || data.canViewSharedDiary is bool) &&
+             (!('canViewMedicineSchedules' in data) || data.canViewMedicineSchedules is bool) &&
+             (!('canViewMedicineHistory' in data) || data.canViewMedicineHistory is bool) &&
+             (!('canViewRoutines' in data) || data.canViewRoutines is bool) &&
+             (!('canViewMoodRecords' in data) || data.canViewMoodRecords is bool) &&
+             (!('canViewGameProgress' in data) || data.canViewGameProgress is bool) &&
+             (!('canReceiveEmergencyAlerts' in data) || data.canReceiveEmergencyAlerts is bool) &&
+             (!('canViewSosLocation' in data) || data.canViewSosLocation is bool) &&
+             (!('invitationId' in data) || (data.invitationId is string && data.invitationId.size() <= 128)) &&
+             data.requestMessage is string && data.requestMessage.size() <= 200 &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             (data.patientUid in data.participantUids) &&
+             (data.caregiverUid in data.participantUids) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function allGranularPermsCleared(data) {
+      return (!('canManageMedicineSchedules' in data) || data.canManageMedicineSchedules == false) &&
+             (!('canViewMemories' in data) || data.canViewMemories == false) &&
+             (!('canAddMemories' in data) || data.canAddMemories == false) &&
+             (!('canViewSharedDiary' in data) || data.canViewSharedDiary == false) &&
+             (!('canViewMedicineSchedules' in data) || data.canViewMedicineSchedules == false) &&
+             (!('canViewMedicineHistory' in data) || data.canViewMedicineHistory == false) &&
+             (!('canViewRoutines' in data) || data.canViewRoutines == false) &&
+             (!('canViewMoodRecords' in data) || data.canViewMoodRecords == false) &&
+             (!('canViewGameProgress' in data) || data.canViewGameProgress == false) &&
+             (!('canReceiveEmergencyAlerts' in data) || data.canReceiveEmergencyAlerts == false) &&
+             (!('canViewSosLocation' in data) || data.canViewSosLocation == false);
+    }
+
+    function isAllowedConnectionTransition(oldData, newData) {
+      let changed = newData.diff(oldData).affectedKeys();
+      let isPatient = request.auth.uid == oldData.patientUid;
+      let isCaregiver = request.auth.uid == oldData.caregiverUid;
+      let noSchedulePerm = !('canManageMedicineSchedules' in newData) || newData.canManageMedicineSchedules == false;
+      return isPatient ? (
+        // Patient approves pending request
+        (oldData.status == 'PENDING' && newData.status == 'ACCEPTED' && newData.patientConsent == true &&
+         changed.hasOnly(['status', 'patientConsent', 'patientName', 'updatedAt', 'canEditMemories', 'canManageMedicineSchedules', 'canViewMemories', 'canAddMemories', 'canViewSharedDiary', 'canViewMedicineSchedules', 'canViewMedicineHistory', 'canViewRoutines', 'canViewMoodRecords', 'canViewGameProgress', 'canReceiveEmergencyAlerts', 'canViewSosLocation'])) ||
+        // Patient toggles granular permissions on active connection
+        (oldData.status == 'ACCEPTED' && newData.status == 'ACCEPTED' && newData.patientConsent == true &&
+         changed.hasOnly(['updatedAt', 'canEditMemories', 'canManageMedicineSchedules', 'canViewMemories', 'canAddMemories', 'canViewSharedDiary', 'canViewMedicineSchedules', 'canViewMedicineHistory', 'canViewRoutines', 'canViewMoodRecords', 'canViewGameProgress', 'canReceiveEmergencyAlerts', 'canViewSosLocation'])) ||
+        // Patient declines pending request or revokes active connection
+        ((oldData.status == 'PENDING' && newData.status == 'REJECTED') || (oldData.status == 'ACCEPTED' && newData.status == 'REVOKED')) &&
+        !newData.patientConsent && !newData.canEditMemories && noSchedulePerm &&
+        changed.hasOnly(['status', 'patientConsent', 'updatedAt', 'canEditMemories', 'canManageMedicineSchedules', 'canViewMemories', 'canAddMemories', 'canViewSharedDiary', 'canViewMedicineSchedules', 'canViewMedicineHistory', 'canViewRoutines', 'canViewMoodRecords', 'canViewGameProgress', 'canReceiveEmergencyAlerts', 'canViewSosLocation'])
+      ) : (
+        isCaregiver && (
+          // Caregiver revokes an accepted connection
+          (oldData.status == 'ACCEPTED' && newData.status == 'REVOKED' && !newData.patientConsent && !newData.canEditMemories && noSchedulePerm &&
+           changed.hasOnly(['status', 'patientConsent', 'updatedAt', 'canEditMemories', 'canManageMedicineSchedules', 'canViewMemories', 'canAddMemories', 'canViewSharedDiary', 'canViewMedicineSchedules', 'canViewMedicineHistory', 'canViewRoutines', 'canViewMoodRecords', 'canViewGameProgress', 'canReceiveEmergencyAlerts', 'canViewSosLocation'])) ||
+          // Caregiver re-requests after REJECTED/REVOKED (cannot grant self permissions)
+          (oldData.status in ['REJECTED', 'REVOKED'] && newData.status == 'PENDING' && !newData.patientConsent && !newData.canEditMemories && allGranularPermsCleared(newData) &&
+           changed.hasOnly(['status', 'patientConsent', 'caregiverName', 'caregiverEmail', 'requestMessage', 'updatedAt', 'canEditMemories', 'canManageMedicineSchedules', 'canViewMemories', 'canAddMemories', 'canViewSharedDiary', 'canViewMedicineSchedules', 'canViewMedicineHistory', 'canViewRoutines', 'canViewMoodRecords', 'canViewGameProgress', 'canReceiveEmergencyAlerts', 'canViewSosLocation'])) ||
+          // Caregiver accepts fresh patient-initiated invitation
+          (oldData.status in ['PENDING', 'REJECTED', 'REVOKED'] && newData.status == 'ACCEPTED' && newData.patientConsent == true && noSchedulePerm &&
+           ('invitationId' in newData) &&
+           hasValidPendingInvitation(newData.invitationId, oldData.patientUid, oldData.careSpaceId, newData.canEditMemories) &&
+           changed.hasOnly(['status', 'patientConsent', 'canEditMemories', 'canManageMedicineSchedules', 'invitationId', 'caregiverName', 'caregiverEmail', 'updatedAt']))
+        )
+      );
+    }
+
+    function isValidCaregiverInvitation(data) {
+      return data.invitationId is string && isValidId(data.invitationId) &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+             data.careSpaceId is string && isValidId(data.careSpaceId) &&
+             data.careCode is string && data.careCode.size() >= 6 && data.careCode.size() <= 12 &&
+             data.careCode.matches('^[A-Z0-9]+$') &&
+             data.invitedCaregiverEmail is string && data.invitedCaregiverEmail.size() >= 3 && data.invitedCaregiverEmail.size() <= 160 &&
+             data.invitedCaregiverEmail == data.invitedCaregiverEmail.lower() &&
+             data.inviteMessage is string && data.inviteMessage.size() <= 200 &&
+             data.canEditMemories is bool &&
+             data.status is string && data.status in ['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemoryItem(data, memoryId) {
+      return data.memoryId is string && data.memoryId == memoryId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 3000 &&
+             isValidImageUrlList(data.imageUrls) &&
+             isValidStoragePathList(data.storagePaths, data.imageUrls.size()) &&
+             data.memoryDate is timestamp &&
+             data.location is string && data.location.size() <= 160 &&
+             data.category is string && data.category in [
+               'CHILDHOOD', 'FAMILY', 'MARRIAGE', 'FRIENDS', 'EDUCATION', 'CAREER',
+               'TRAVEL', 'SPECIAL_OCCASIONS', 'PERSONAL_ACHIEVEMENTS', 'OTHER'
+             ] &&
+             data.createdBy is string && isValidId(data.createdBy) &&
+             data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80 &&
+             data.updatedBy is string && isValidId(data.updatedBy) &&
+             data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFamilyMember(data, personId) {
+      return data.personId is string && data.personId == personId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.relationship is string && data.relationship in [
+               'FATHER', 'MOTHER', 'BROTHER', 'SISTER', 'SPOUSE',
+               'SON', 'DAUGHTER', 'GRANDPARENT', 'FRIEND', 'OTHER'
+             ] &&
+             isValidHttpsOrEmpty(data.profileImageUrl) &&
+             data.storagePath is string && data.storagePath.size() <= 300 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 32 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMedicineItem(data, medicineId) {
+      return data.medicineId is string && data.medicineId == medicineId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.medicineName is string && data.medicineName.size() >= 1 && data.medicineName.size() <= 120 &&
+             isValidHttpsOrEmpty(data.imageUrl) &&
+             data.storagePath is string && data.storagePath.size() <= 300 &&
+             data.dosage is string && data.dosage.size() >= 1 && data.dosage.size() <= 80 &&
+             data.instructions is string && data.instructions.size() <= 500 &&
+             data.frequency is string && data.frequency in [
+               'ONCE_DAILY', 'TWICE_DAILY', 'THREE_TIMES_DAILY',
+               'FOUR_TIMES_DAILY', 'SPECIFIC_DAYS', 'CUSTOM'
+             ] &&
+             isValidReminderTimes(data.reminderTimes) &&
+             isValidSelectedDays(data.selectedDays) &&
+             data.startDate is timestamp &&
+             (!('endDate' in data) || data.endDate == null || (data.endDate is timestamp && data.endDate >= data.startDate)) &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.createdBy is string && isValidId(data.createdBy) &&
+             data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80 &&
+             data.updatedBy is string && isValidId(data.updatedBy) &&
+             data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80 &&
+             data.isActive is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMedicineLog(data, logId) {
+      return data.logId is string && data.logId == logId &&
+             data.medicineId is string && isValidId(data.medicineId) &&
+             data.medicineName is string && data.medicineName.size() >= 1 && data.medicineName.size() <= 120 &&
+             data.dosage is string && data.dosage.size() >= 1 && data.dosage.size() <= 80 &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.scheduledTime is timestamp &&
+             data.responseTime is timestamp && data.responseTime <= request.time &&
+             data.status is string && data.status in ['TAKEN', 'NOT_TAKEN', 'SNOOZED', 'MISSED'] &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCareNotification(data, notificationId) {
+      return data.notificationId is string && data.notificationId == notificationId &&
+             data.userUid is string && isValidId(data.userUid) &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.type is string && data.type in [
+               'MISSED_MEDICINE', 'NOT_TAKEN_MEDICINE', 'SCHEDULE_CHANGE', 'EVENT_UPDATE',
+               'SOS_ALERT', 'SOS_ACKNOWLEDGED', 'NEW_MESSAGE'
+             ] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.relatedMedicineId is string && data.relatedMedicineId.size() <= 128 &&
+             data.isRead is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReminderSettings(data, patientUid) {
+      return data.patientUid is string && data.patientUid == patientUid &&
+             data.snoozeMinutes is int && data.snoozeMinutes in [5, 10, 15, 30] &&
+             data.missedGraceMinutes is int && data.missedGraceMinutes in [15, 30, 60] &&
+             data.notifyCaregiverOnMissed is bool &&
+             data.notifyCaregiverOnNotTaken is bool &&
+             data.notifyCaregiverOnScheduleChange is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDiaryEntry(data) {
+      return data.ownerUid is string && isValidId(data.ownerUid) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+             data.mood is string && data.mood in ['CALM', 'GRATEFUL', 'HAPPY', 'REFLECTIVE', 'TIRED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStage5DiaryEntry(data, entryId) {
+      return data.entryId is string && data.entryId == entryId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 5000 &&
+             isValidImageUrlList(data.imageUrls) &&
+             isValidStoragePathList(data.storagePaths, data.imageUrls.size()) &&
+             data.entryDate is timestamp &&
+             data.privacy is string && data.privacy in ['PRIVATE', 'SHARED_WITH_CAREGIVER'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoutine(data, routineId) {
+      return data.routineId is string && data.routineId == routineId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.iconKey is string && data.iconKey.size() <= 40 &&
+             isValidTimeToken(data.scheduledTime) &&
+             isValidSelectedDays(data.recurringDays) &&
+             data.recurringDays.size() >= 1 &&
+             data.isActive is bool &&
+             data.createdBy is string && isValidId(data.createdBy) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoutineLog(data, logId) {
+      return data.logId is string && data.logId == logId &&
+             data.routineId is string && isValidId(data.routineId) &&
+             data.routineTitle is string && data.routineTitle.size() >= 1 && data.routineTitle.size() <= 100 &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.scheduledTime is timestamp &&
+             (!('completedAt' in data) || data.completedAt == null || (data.completedAt is timestamp && data.completedAt <= request.time)) &&
+             data.status is string && data.status in ['COMPLETED', 'SNOOZED', 'SKIPPED'] &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMoodRecord(data, moodId) {
+      return data.moodId is string && data.moodId == moodId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.mood is string && data.mood in ['VERY_HAPPY', 'HAPPY', 'NEUTRAL', 'SAD', 'ANXIOUS', 'TIRED'] &&
+             data.note is string && data.note.size() <= 500 &&
+             data.moodDate is timestamp &&
+             data.privacy is string && data.privacy in ['PRIVATE', 'SHARED_WITH_CAREGIVER'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCalendarEvent(data, eventId) {
+      return data.eventId is string && data.eventId == eventId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.category is string && data.category in [
+               'DOCTOR_APPOINTMENT', 'FAMILY_BIRTHDAY', 'FAMILY_GATHERING',
+               'IMPORTANT_MEETING', 'PERSONAL_ACTIVITY', 'SPECIAL_OCCASION'
+             ] &&
+             data.eventDate is timestamp &&
+             isValidTimeToken(data.startTime) &&
+             (data.endTime == '' || isValidTimeToken(data.endTime)) &&
+             data.location is string && data.location.size() <= 160 &&
+             (!('reminderTime' in data) || data.reminderTime == null || data.reminderTime is timestamp) &&
+             data.reminderMinutesBefore is int && data.reminderMinutesBefore in [-1, 0, 15, 30, 60, 1440] &&
+             data.createdBy is string && isValidId(data.createdBy) &&
+             data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Verifies patient consent, granular game permission, gamePreferences sharing toggle, AND privacySettings.gameProgressSharing
+    function hasGameProgressSharePermission(patientUid, caregiverUid) {
+      let prefPath = /databases/$(database)/documents/gamePreferences/$(patientUid);
+      return hasCaregiverPermission(patientUid, caregiverUid, 'canViewGameProgress') &&
+             (!exists(prefPath) || get(prefPath).data.shareProgressWithCaregivers == true) &&
+             isPrivacySharingEnabled(patientUid, 'gameProgressSharing');
+    }
+
+    function isValidEpochOrTimestamp(val) {
+      return (val is timestamp && val <= request.time) ||
+             (val is int && val > 0);
+    }
+
+    function isValidGameSession(data, sessionId) {
+      return data.sessionId is string && data.sessionId == sessionId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.gameId is string && isValidId(data.gameId) &&
+             data.gameName is string && data.gameName.size() >= 1 && data.gameName.size() <= 100 &&
+             data.difficulty is string && data.difficulty in ['EASY', 'MEDIUM', 'HARD'] &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             (!('maxScore' in data) || (data.maxScore is int && data.maxScore >= 1 && data.maxScore <= 100000)) &&
+             data.attempts is int && data.attempts >= 0 && data.attempts <= 10000 &&
+             data.completionStatus is string && data.completionStatus in ['COMPLETED', 'IN_PROGRESS', 'STOPPED'] &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             (!('dateKey' in data) || (data.dateKey is string && data.dateKey.size() <= 16)) &&
+             isValidEpochOrTimestamp(data.playedAt) &&
+             (!('updatedAt' in data) || isValidEpochOrTimestamp(data.updatedAt));
+    }
+
+    function isValidFavouriteGameIds(ids) {
+      return ids is list &&
+             ids.size() <= 10 &&
+             (ids.size() < 1 || isValidId(ids[0])) &&
+             (ids.size() < 2 || isValidId(ids[1])) &&
+             (ids.size() < 3 || isValidId(ids[2])) &&
+             (ids.size() < 4 || isValidId(ids[3])) &&
+             (ids.size() < 5 || isValidId(ids[4])) &&
+             (ids.size() < 6 || isValidId(ids[5])) &&
+             (ids.size() < 7 || isValidId(ids[6])) &&
+             (ids.size() < 8 || isValidId(ids[7])) &&
+             (ids.size() < 9 || isValidId(ids[8])) &&
+             (ids.size() < 10 || isValidId(ids[9]));
+    }
+
+    function isValidGamePreferences(data, patientUid) {
+      return data.patientUid is string && data.patientUid == patientUid &&
+             isValidFavouriteGameIds(data.favouriteGameIds) &&
+             data.preferredDifficulty is string && data.preferredDifficulty in ['EASY', 'MEDIUM', 'HARD'] &&
+             data.shareProgressWithCaregivers is bool &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    // --- Stage 7 Validation Helpers (SOS, Contacts, Safe Places, Messaging) ---
+
+    function isValidUidListSmall(ids) {
+      return ids is list &&
+             ids.size() <= 10 &&
+             (ids.size() < 1 || isValidId(ids[0])) &&
+             (ids.size() < 2 || isValidId(ids[1])) &&
+             (ids.size() < 3 || isValidId(ids[2])) &&
+             (ids.size() < 4 || isValidId(ids[3])) &&
+             (ids.size() < 5 || isValidId(ids[4])) &&
+             (ids.size() < 6 || isValidId(ids[5])) &&
+             (ids.size() < 7 || isValidId(ids[6])) &&
+             (ids.size() < 8 || isValidId(ids[7])) &&
+             (ids.size() < 9 || isValidId(ids[8])) &&
+             (ids.size() < 10 || isValidId(ids[9]));
+    }
+
+    function isValidOptionalLat(val) {
+      return val == null || ((val is number) && val >= -90 && val <= 90);
+    }
+
+    function isValidOptionalLng(val) {
+      return val == null || ((val is number) && val >= -180 && val <= 180);
+    }
+
+    function isValidEmergencyContact(data, contactId) {
+      return data.contactId is string && data.contactId == contactId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.relationship is string && data.relationship.size() >= 1 && data.relationship.size() <= 60 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 3 && data.phoneNumber.size() <= 32 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.priority is int && data.priority >= 1 && data.priority <= 50 &&
+             isValidEpochOrTimestamp(data.createdAt) &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    function isValidSafetyPreferences(data, patientUid) {
+      return data.patientUid is string && data.patientUid == patientUid &&
+             isValidUidListSmall(data.sosNotifyCaregiverUids) &&
+             data.shareLocationOnSos is bool &&
+             data.saveVoiceHistory is bool &&
+             data.allowAiAssistant is bool &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    function isValidSosEvent(data, sosId) {
+      return data.sosId is string && data.sosId == sosId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 100 &&
+             data.status is string && data.status in ['ACTIVE', 'ACKNOWLEDGED', 'RESOLVED', 'CANCELLED'] &&
+             (!('latitude' in data) || isValidOptionalLat(data.latitude)) &&
+             (!('longitude' in data) || isValidOptionalLng(data.longitude)) &&
+             data.locationAddress is string && data.locationAddress.size() <= 240 &&
+             isValidEpochOrTimestamp(data.activatedAt) &&
+             data.acknowledgedBy is string && data.acknowledgedBy.size() <= 128 &&
+             data.acknowledgedByName is string && data.acknowledgedByName.size() <= 100 &&
+             (!('acknowledgedAt' in data) || data.acknowledgedAt == null || isValidEpochOrTimestamp(data.acknowledgedAt)) &&
+             data.resolvedBy is string && data.resolvedBy.size() <= 128 &&
+             (!('resolvedAt' in data) || data.resolvedAt == null || isValidEpochOrTimestamp(data.resolvedAt)) &&
+             isValidUidListSmall(data.notifiedCaregiverUids) &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    function isValidSafePlace(data, placeId) {
+      return data.placeId is string && data.placeId == placeId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 100 &&
+             data.placeType is string && data.placeType in ['HOME', 'HOSPITAL', 'FAMILY_HOME', 'FRIEND_HOME', 'OTHER'] &&
+             data.address is string && data.address.size() >= 1 && data.address.size() <= 240 &&
+             (!('latitude' in data) || isValidOptionalLat(data.latitude)) &&
+             (!('longitude' in data) || isValidOptionalLng(data.longitude)) &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidEpochOrTimestamp(data.createdAt) &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data, conversationId) {
+      return data.conversationId is string && data.conversationId == conversationId &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.caregiverUid is string && isValidId(data.caregiverUid) &&
+             data.patientUid != data.caregiverUid &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 100 &&
+             data.caregiverName is string && data.caregiverName.size() >= 1 && data.caregiverName.size() <= 100 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+             data.lastSenderUid is string && data.lastSenderUid.size() <= 128 &&
+             isValidEpochOrTimestamp(data.createdAt) &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, messageId) {
+      return data.messageId is string && data.messageId == messageId &&
+             data.conversationId is string && isValidId(data.conversationId) &&
+             data.patientUid is string && isValidId(data.patientUid) &&
+             data.caregiverUid is string && isValidId(data.caregiverUid) &&
+             data.senderUid is string && isValidId(data.senderUid) &&
+             data.receiverUid is string && isValidId(data.receiverUid) &&
+             data.senderUid != data.receiverUid &&
+             data.messageText is string && data.messageText.size() >= 1 && data.messageText.size() <= 2000 &&
+             isValidEpochOrTimestamp(data.sentAt) &&
+             (!('readAt' in data) || data.readAt == null || isValidEpochOrTimestamp(data.readAt));
+    }
+
+    // --- Stage 8 Validation Helpers (Settings, Privacy, Data Export & Deletion) ---
+
+    function isValidUserSettings(data, userId) {
+      return data.uid is string && data.uid == userId &&
+             data.preferredLanguage is string && data.preferredLanguage in ['en', 'kn', 'hi'] &&
+             data.theme is string && data.theme in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.textSize is string && data.textSize in ['SMALL', 'NORMAL', 'LARGE', 'EXTRA_LARGE'] &&
+             data.highContrast is bool &&
+             data.reducedMotion is bool &&
+             data.simplifiedInterface is bool &&
+             data.voiceAssistantEnabled is bool &&
+             data.spokenNotificationsEnabled is bool &&
+             data.soundEnabled is bool &&
+             data.use24HourTime is bool &&
+             data.dateFormatPattern is string && data.dateFormatPattern.size() >= 3 && data.dateFormatPattern.size() <= 24 &&
+             data.snoozeDurationMinutes is int && data.snoozeDurationMinutes in [5, 10, 15, 30] &&
+             data.medicineRemindersEnabled is bool &&
+             data.routineRemindersEnabled is bool &&
+             data.eventRemindersEnabled is bool &&
+             data.caregiverMessagesEnabled is bool &&
+             data.emergencyAlertsEnabled is bool &&
+             data.memoryUpdatesEnabled is bool &&
+             data.generalAnnouncementsEnabled is bool &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    function isValidPrivacySettings(data, patientUid) {
+      return data.patientUid is string && data.patientUid == patientUid &&
+             data.diarySharing is bool &&
+             data.moodSharing is bool &&
+             data.gameProgressSharing is bool &&
+             data.locationSharing is bool &&
+             data.defaultDiaryPrivacy is string && data.defaultDiaryPrivacy in ['PRIVATE', 'SHARED_WITH_CAREGIVER'] &&
+             isValidEpochOrTimestamp(data.updatedAt);
+    }
+
+    function isValidDataExportRequest(data, requestId) {
+      return data.requestId is string && data.requestId == requestId &&
+             data.uid is string && isValidId(data.uid) &&
+             data.status is string && data.status in ['REQUESTED', 'COMPLETED', 'FAILED'] &&
+             data.exportFormat is string && data.exportFormat in ['JSON'] &&
+             data.recordSummary is string && data.recordSummary.size() <= 1000 &&
+             isValidEpochOrTimestamp(data.requestedAt) &&
+             (!('completedAt' in data) || data.completedAt == null || isValidEpochOrTimestamp(data.completedAt));
+    }
+
+    function isValidDataDeletionRequest(data, requestId) {
+      return data.requestId is string && data.requestId == requestId &&
+             data.uid is string && isValidId(data.uid) &&
+             data.requestType is string && data.requestType in [
+               'SELECTED_DIARY', 'SELECTED_MEMORIES', 'SELECTED_PHOTOS',
+               'SELECTED_RECORDS', 'ALL_PERSONAL_DATA', 'FULL_ACCOUNT'
+             ] &&
+             data.status is string && data.status in ['REQUESTED', 'COMPLETED', 'FAILED'] &&
+             data.summary is string && data.summary.size() <= 1000 &&
+             data.itemsDeletedCount is int && data.itemsDeletedCount >= 0 && data.itemsDeletedCount <= 100000 &&
+             data.reauthenticated is bool &&
+             isValidEpochOrTimestamp(data.requestedAt) &&
+             (!('completedAt' in data) || data.completedAt == null || isValidEpochOrTimestamp(data.completedAt));
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       incoming().keys().hasAll(['uid', 'fullName', 'email', 'role', 'profileImageUrl', 'emailVerified', 'accountStatus', 'careSpaceId', 'careCode', 'emergencyContactName', 'emergencyContactPhone', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'fullName', 'email', 'role', 'profileImageUrl', 'profileStoragePath', 'phoneNumber', 'preferredName', 'dateOfBirth', 'personalNote', 'emailVerified', 'accountStatus', 'careSpaceId', 'careCode', 'emergencyContactName', 'emergencyContactPhone', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().role == existing().role &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'profileImageUrl', 'profileStoragePath', 'phoneNumber', 'preferredName', 'dateOfBirth', 'personalNote', 'emailVerified', 'accountStatus', 'careSpaceId', 'careCode', 'emergencyContactName', 'emergencyContactPhone', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Strictly Private Diary
+      match /diaryEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().ownerUid == request.auth.uid &&
+                         incoming().keys().hasAll(['ownerUid', 'title', 'content', 'mood', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerUid', 'title', 'content', 'mood', 'createdAt', 'updatedAt']) &&
+                         isValidDiaryEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidDiaryEntry(incoming()) &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'mood', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+
+    // 2. Care Spaces
+    match /careSpaces/{careSpaceId} {
+      allow get: if isSignedIn() && isValidId(careSpaceId) && (
+        request.auth.uid == existing().patientUid ||
+        hasPatientConsent(existing().patientUid, request.auth.uid)
+      );
+      allow list: if isSignedIn() && (request.auth.uid == resource.data.patientUid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(careSpaceId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid &&
+                       incoming().keys().hasAll(['patientUid', 'patientName', 'careCode', 'memberUids', 'emergencyContactName', 'emergencyContactPhone', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['patientUid', 'patientName', 'careCode', 'memberUids', 'emergencyContactName', 'emergencyContactPhone', 'createdAt', 'updatedAt']) &&
+                       isValidCareSpace(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(careSpaceId) &&
+                       isValidCareSpace(incoming()) &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().careCode == existing().careCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         (
+                           request.auth.uid == existing().patientUid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         ) ||
+                         (
+                           request.auth.uid == existing().patientUid &&
+                           incoming().memberUids == existing().memberUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['patientName', 'emergencyContactName', 'emergencyContactPhone', 'updatedAt'])
+                         ) ||
+                         (
+                           (request.auth.uid in existing().memberUids) &&
+                           request.auth.uid != existing().patientUid &&
+                           !(request.auth.uid in incoming().memberUids) &&
+                           incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+                           existing().memberUids.hasAll(incoming().memberUids) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(careSpaceId) && existing().patientUid == request.auth.uid;
+    }
+
+    // 3. Care Code Lookup
+    match /careCodes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(code) &&
+                       code.size() >= 6 && code.size() <= 12 &&
+                       code.matches('^[A-Z0-9]+$') &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll(['careSpaceId', 'patientUid', 'patientName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['careSpaceId', 'patientUid', 'patientName', 'createdAt']) &&
+                       isValidCareCode(incoming()) &&
+                       existsAfter(/databases/$(database)/documents/careSpaces/$(incoming().careSpaceId));
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(code) && existing().patientUid == request.auth.uid;
+    }
+
+    // 4. Patient-Initiated Caregiver Invitations
+    match /caregiverInvitations/{invitationId} {
+      allow get: if isSignedIn() && isValidId(invitationId) && (
+        request.auth.uid == existing().patientUid ||
+        (authEmailLower() != '' && existing().invitedCaregiverEmail == authEmailLower())
+      );
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        (authEmailLower() != '' && resource.data.invitedCaregiverEmail == authEmailLower())
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(invitationId) &&
+                       incoming().invitationId == invitationId &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().invitedCaregiverEmail != authEmailLower() &&
+                       incoming().keys().hasAll(['invitationId', 'patientUid', 'patientName', 'careSpaceId', 'careCode', 'invitedCaregiverEmail', 'inviteMessage', 'canEditMemories', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['invitationId', 'patientUid', 'patientName', 'careSpaceId', 'careCode', 'invitedCaregiverEmail', 'inviteMessage', 'canEditMemories', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidCaregiverInvitation(incoming()) &&
+                       exists(/databases/$(database)/documents/careSpaces/$(incoming().careSpaceId)) &&
+                       get(/databases/$(database)/documents/careSpaces/$(incoming().careSpaceId)).data.patientUid == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(invitationId) &&
+                       isValidCaregiverInvitation(incoming()) &&
+                       incoming().invitationId == existing().invitationId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().careSpaceId == existing().careSpaceId &&
+                       incoming().careCode == existing().careCode &&
+                       incoming().invitedCaregiverEmail == existing().invitedCaregiverEmail &&
+                       incoming().canEditMemories == existing().canEditMemories &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'PENDING' && (
+                         (
+                           request.auth.uid == existing().patientUid &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         ) ||
+                         (
+                           authEmailLower() != '' &&
+                           existing().invitedCaregiverEmail == authEmailLower() &&
+                           incoming().status in ['ACCEPTED', 'DECLINED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(invitationId) && request.auth.uid == existing().patientUid;
+    }
+
+    // 5. Caregiver-Patient Consent Connections
+    match /caregiverConnections/{connectionId} {
+      allow get: if isSignedIn() && isValidId(connectionId) && (request.auth.uid in existing().participantUids);
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.participantUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(connectionId) &&
+                       connectionId == incoming().patientUid + '_' + incoming().caregiverUid &&
+                       incoming().caregiverUid == request.auth.uid &&
+                       incoming().keys().hasAll(['connectionId', 'patientUid', 'patientName', 'caregiverUid', 'caregiverName', 'caregiverEmail', 'careSpaceId', 'careCodeUsed', 'status', 'patientConsent', 'canEditMemories', 'requestMessage', 'participantUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'connectionId', 'patientUid', 'patientName', 'caregiverUid', 'caregiverName', 'caregiverEmail',
+                         'careSpaceId', 'careCodeUsed', 'status', 'patientConsent', 'canEditMemories', 'canManageMedicineSchedules',
+                         'canViewMemories', 'canAddMemories', 'canViewSharedDiary', 'canViewMedicineSchedules', 'canViewMedicineHistory',
+                         'canViewRoutines', 'canViewMoodRecords', 'canViewGameProgress', 'canReceiveEmergencyAlerts', 'canViewSosLocation',
+                         'invitationId', 'requestMessage', 'participantUids', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCaregiverConnection(incoming()) && (
+                         (
+                           incoming().status == 'PENDING' &&
+                           incoming().patientConsent == false &&
+                           incoming().canEditMemories == false &&
+                           allGranularPermsCleared(incoming()) &&
+                           exists(/databases/$(database)/documents/careCodes/$(incoming().careCodeUsed)) &&
+                           get(/databases/$(database)/documents/careCodes/$(incoming().careCodeUsed)).data.patientUid == incoming().patientUid &&
+                           get(/databases/$(database)/documents/careCodes/$(incoming().careCodeUsed)).data.careSpaceId == incoming().careSpaceId
+                         ) ||
+                         (
+                           incoming().status == 'ACCEPTED' &&
+                           incoming().patientConsent == true &&
+                           (!('canManageMedicineSchedules' in incoming()) || incoming().canManageMedicineSchedules == false) &&
+                           ('invitationId' in incoming()) &&
+                           hasValidPendingInvitation(
+                             incoming().invitationId,
+                             incoming().patientUid,
+                             incoming().careSpaceId,
+                             incoming().canEditMemories
+                           )
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(connectionId) &&
+                       (request.auth.uid in resource.data.participantUids) &&
+                       isValidCaregiverConnection(request.resource.data) &&
+                       request.resource.data.connectionId == resource.data.connectionId &&
+                       request.resource.data.patientUid == resource.data.patientUid &&
+                       request.resource.data.caregiverUid == resource.data.caregiverUid &&
+                       request.resource.data.careSpaceId == resource.data.careSpaceId &&
+                       request.resource.data.careCodeUsed == resource.data.careCodeUsed &&
+                       request.resource.data.participantUids == resource.data.participantUids &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       isAllowedConnectionTransition(resource.data, request.resource.data);
+
+      allow delete: if isSignedIn() && isValidId(connectionId) && (
+        request.auth.uid == existing().patientUid ||
+        (request.auth.uid == existing().caregiverUid && existing().status == 'PENDING')
+      );
+    }
+
+    // 6. Stage 3 Memory Book (Stage 8 granular canViewMemories / canAddMemories / canEditMemories enforcement)
+    match /memories/{memoryId} {
+      allow get: if isSignedIn() && isValidId(memoryId) && (
+        request.auth.uid == existing().patientUid ||
+        hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canViewMemories')
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canViewMemories')
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(memoryId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().updatedBy == request.auth.uid &&
+                       (
+                         request.auth.uid == incoming().patientUid ||
+                         hasCaregiverPermission(incoming().patientUid, request.auth.uid, 'canAddMemories')
+                       ) &&
+                       incoming().keys().hasAll([
+                         'memoryId', 'patientUid', 'title', 'description', 'imageUrls', 'storagePaths',
+                         'memoryDate', 'location', 'category', 'createdBy', 'createdByName',
+                         'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'memoryId', 'patientUid', 'title', 'description', 'imageUrls', 'storagePaths',
+                         'memoryDate', 'location', 'category', 'createdBy', 'createdByName',
+                         'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMemoryItem(incoming(), memoryId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(memoryId) &&
+                       (
+                         request.auth.uid == existing().patientUid ||
+                         hasMemoryEditPermission(existing().patientUid, request.auth.uid)
+                       ) &&
+                       isValidMemoryItem(incoming(), memoryId) &&
+                       incoming().memoryId == existing().memoryId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdByName == existing().createdByName &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'imageUrls', 'storagePaths',
+                         'memoryDate', 'location', 'category',
+                         'updatedBy', 'updatedByName', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(memoryId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 7. Stage 3 Important People
+    match /familyMembers/{personId} {
+      allow get: if isSignedIn() && isValidId(personId) && (
+        request.auth.uid == existing().patientUid ||
+        hasPatientConsent(existing().patientUid, request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasPatientConsent(resource.data.patientUid, request.auth.uid)
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(personId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'personId', 'patientUid', 'name', 'relationship', 'profileImageUrl',
+                         'storagePath', 'phoneNumber', 'description', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'personId', 'patientUid', 'name', 'relationship', 'profileImageUrl',
+                         'storagePath', 'phoneNumber', 'description', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFamilyMember(incoming(), personId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(personId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidFamilyMember(incoming(), personId) &&
+                       incoming().personId == existing().personId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'relationship', 'profileImageUrl', 'storagePath',
+                         'phoneNumber', 'description', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(personId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 8. Stage 4 Medicines (Patient full CRUD; Consented Caregiver read with canViewMedicineSchedules; Schedule-authorized Caregiver schedule-only update — dosage & instructions immutable to caregivers!)
+    match /medicines/{medicineId} {
+      allow get: if isSignedIn() && isValidId(medicineId) && (
+        request.auth.uid == existing().patientUid ||
+        hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canViewMedicineSchedules')
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canViewMedicineSchedules')
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(medicineId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'medicineId', 'patientUid', 'medicineName', 'imageUrl', 'storagePath',
+                         'dosage', 'instructions', 'frequency', 'reminderTimes', 'selectedDays',
+                         'startDate', 'notes', 'createdBy', 'createdByName',
+                         'updatedBy', 'updatedByName', 'createdAt', 'updatedAt', 'isActive'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'medicineId', 'patientUid', 'medicineName', 'imageUrl', 'storagePath',
+                         'dosage', 'instructions', 'frequency', 'reminderTimes', 'selectedDays',
+                         'startDate', 'endDate', 'notes', 'createdBy', 'createdByName',
+                         'updatedBy', 'updatedByName', 'createdAt', 'updatedAt', 'isActive'
+                       ]) &&
+                       isValidMedicineItem(incoming(), medicineId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(medicineId) &&
+                       isValidMedicineItem(incoming(), medicineId) &&
+                       incoming().medicineId == existing().medicineId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdByName == existing().createdByName &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid && (
+                         // Patient can edit any mutable field of their own medicine
+                         (
+                           request.auth.uid == existing().patientUid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'medicineName', 'imageUrl', 'storagePath', 'dosage', 'instructions',
+                             'frequency', 'reminderTimes', 'selectedDays', 'startDate', 'endDate',
+                             'notes', 'isActive', 'updatedBy', 'updatedByName', 'updatedAt'
+                           ])
+                         ) ||
+                         // Schedule-authorized Caregiver can ONLY update reminder schedule & notes (NEVER dosage, instructions, or medicineName!)
+                         (
+                           hasMedicineSchedulePermission(existing().patientUid, request.auth.uid) &&
+                           incoming().medicineName == existing().medicineName &&
+                           incoming().dosage == existing().dosage &&
+                           incoming().instructions == existing().instructions &&
+                           incoming().imageUrl == existing().imageUrl &&
+                           incoming().storagePath == existing().storagePath &&
+                           incoming().startDate == existing().startDate &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'frequency', 'reminderTimes', 'selectedDays', 'endDate',
+                             'notes', 'isActive', 'updatedBy', 'updatedByName', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(medicineId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 9. Stage 4 Medicine Logs (Patient writes own reminder responses; Consented Caregiver read-only with canViewMedicineHistory)
+    match /medicineLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (
+        request.auth.uid == existing().patientUid ||
+        hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canViewMedicineHistory')
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canViewMedicineHistory')
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'logId', 'medicineId', 'medicineName', 'dosage', 'patientUid',
+                         'scheduledTime', 'responseTime', 'status', 'notes', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'logId', 'medicineId', 'medicineName', 'dosage', 'patientUid',
+                         'scheduledTime', 'responseTime', 'status', 'notes', 'createdAt'
+                       ]) &&
+                       isValidMedicineLog(incoming(), logId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(logId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidMedicineLog(incoming(), logId) &&
+                       incoming().logId == existing().logId &&
+                       incoming().medicineId == existing().medicineId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().scheduledTime == existing().scheduledTime &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'responseTime', 'notes', 'medicineName', 'dosage'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(logId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 10. Stage 4 Caregiver & Patient Medicine Notifications (deduplicated & recipient-isolated)
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) &&
+                    request.auth.uid == existing().userUid;
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid == resource.data.userUid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       incoming().isRead == false &&
+                       incoming().keys().hasAll([
+                         'notificationId', 'userUid', 'patientUid', 'type', 'title',
+                         'message', 'relatedMedicineId', 'createdAt', 'isRead'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'notificationId', 'userUid', 'patientUid', 'type', 'title',
+                         'message', 'relatedMedicineId', 'createdAt', 'isRead'
+                       ]) &&
+                       isValidCareNotification(incoming(), notificationId) && (
+                         // Patient notifying a consented caregiver (missed, not taken, or schedule change)
+                         (
+                           request.auth.uid == incoming().patientUid &&
+                           hasPatientConsent(incoming().patientUid, incoming().userUid)
+                         ) ||
+                         // Schedule-authorized caregiver notifying the patient of a schedule change
+                         (
+                           incoming().type == 'SCHEDULE_CHANGE' &&
+                           incoming().userUid == incoming().patientUid &&
+                           hasMedicineSchedulePermission(incoming().patientUid, request.auth.uid)
+                         ) ||
+                         // Consented caregiver notifying the patient of a calendar event update, SOS ack, or chat message
+                         (
+                           incoming().type in ['EVENT_UPDATE', 'SOS_ACKNOWLEDGED', 'NEW_MESSAGE'] &&
+                           incoming().userUid == incoming().patientUid &&
+                           hasPatientConsent(incoming().patientUid, request.auth.uid)
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       request.auth.uid == existing().userUid &&
+                       isValidCareNotification(incoming(), notificationId) &&
+                       incoming().notificationId == existing().notificationId &&
+                       incoming().userUid == existing().userUid &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().type == existing().type &&
+                       incoming().title == existing().title &&
+                       incoming().message == existing().message &&
+                       incoming().relatedMedicineId == existing().relatedMedicineId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if isSignedIn() && isValidId(notificationId) &&
+                       request.auth.uid == existing().userUid;
+    }
+
+    // 11. Stage 4 Reminder Settings (Patient manages; Consented Caregiver read-only)
+    match /reminderSettings/{patientUid} {
+      allow get: if isSignedIn() && isValidId(patientUid) && (
+        request.auth.uid == patientUid ||
+        hasPatientConsent(patientUid, request.auth.uid)
+      );
+      allow list: if false;
+
+      allow create, update: if isOwner(patientUid) &&
+                               isValidId(patientUid) &&
+                               incoming().keys().hasAll([
+                                 'patientUid', 'snoozeMinutes', 'missedGraceMinutes',
+                                 'notifyCaregiverOnMissed', 'notifyCaregiverOnNotTaken',
+                                 'notifyCaregiverOnScheduleChange', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'patientUid', 'snoozeMinutes', 'missedGraceMinutes',
+                                 'notifyCaregiverOnMissed', 'notifyCaregiverOnNotTaken',
+                                 'notifyCaregiverOnScheduleChange', 'updatedAt'
+                               ]) &&
+                               isValidReminderSettings(incoming(), patientUid);
+
+      allow delete: if isOwner(patientUid) && isValidId(patientUid);
+    }
+
+    // 12. Stage 5 Personal Diary (Strict privacy enforcement: PRIVATE never accessible; requires SHARED_WITH_CAREGIVER + canViewSharedDiary + privacySettings.diarySharing)
+    match /diaryEntries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && (
+        request.auth.uid == existing().patientUid ||
+        (
+          existing().privacy == 'SHARED_WITH_CAREGIVER' &&
+          hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canViewSharedDiary') &&
+          isPrivacySharingEnabled(existing().patientUid, 'diarySharing')
+        )
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        (
+          resource.data.privacy == 'SHARED_WITH_CAREGIVER' &&
+          hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canViewSharedDiary') &&
+          isPrivacySharingEnabled(resource.data.patientUid, 'diarySharing')
+        )
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'entryId', 'patientUid', 'title', 'content', 'imageUrls', 'storagePaths',
+                         'entryDate', 'privacy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'entryId', 'patientUid', 'title', 'content', 'imageUrls', 'storagePaths',
+                         'entryDate', 'privacy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStage5DiaryEntry(incoming(), entryId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidStage5DiaryEntry(incoming(), entryId) &&
+                       incoming().entryId == existing().entryId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'content', 'imageUrls', 'storagePaths', 'entryDate', 'privacy', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(entryId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 13. Stage 5 Daily Routines (Patient full CRUD; Consented Caregiver read-only with canViewRoutines)
+    match /routines/{routineId} {
+      allow get: if isSignedIn() && isValidId(routineId) && (
+        request.auth.uid == existing().patientUid ||
+        hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canViewRoutines')
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canViewRoutines')
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(routineId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'routineId', 'patientUid', 'title', 'description', 'iconKey',
+                         'scheduledTime', 'recurringDays', 'isActive', 'createdBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'routineId', 'patientUid', 'title', 'description', 'iconKey',
+                         'scheduledTime', 'recurringDays', 'isActive', 'createdBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidRoutine(incoming(), routineId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(routineId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidRoutine(incoming(), routineId) &&
+                       incoming().routineId == existing().routineId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'iconKey', 'scheduledTime', 'recurringDays', 'isActive', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(routineId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 14. Stage 5 Routine Completion History (Patient full CRUD; Consented Caregiver read-only with canViewRoutines)
+    match /routineLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (
+        request.auth.uid == existing().patientUid ||
+        hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canViewRoutines')
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canViewRoutines')
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'logId', 'routineId', 'routineTitle', 'patientUid', 'scheduledTime', 'status', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'logId', 'routineId', 'routineTitle', 'patientUid', 'scheduledTime', 'completedAt', 'status', 'updatedAt'
+                       ]) &&
+                       isValidRoutineLog(incoming(), logId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(logId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidRoutineLog(incoming(), logId) &&
+                       incoming().logId == existing().logId &&
+                       incoming().routineId == existing().routineId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().scheduledTime == existing().scheduledTime &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'routineTitle', 'completedAt', 'status', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(logId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 15. Stage 5 Mood Tracker (Patient full control; Consented Caregiver sees ONLY SHARED_WITH_CAREGIVER entries with canViewMoodRecords + privacySettings.moodSharing)
+    match /moodRecords/{moodId} {
+      allow get: if isSignedIn() && isValidId(moodId) && (
+        request.auth.uid == existing().patientUid ||
+        (
+          existing().privacy == 'SHARED_WITH_CAREGIVER' &&
+          hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canViewMoodRecords') &&
+          isPrivacySharingEnabled(existing().patientUid, 'moodSharing')
+        )
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        (
+          resource.data.privacy == 'SHARED_WITH_CAREGIVER' &&
+          hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canViewMoodRecords') &&
+          isPrivacySharingEnabled(resource.data.patientUid, 'moodSharing')
+        )
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(moodId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'moodId', 'patientUid', 'mood', 'note', 'moodDate', 'privacy', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'moodId', 'patientUid', 'mood', 'note', 'moodDate', 'privacy', 'createdAt'
+                       ]) &&
+                       isValidMoodRecord(incoming(), moodId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(moodId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidMoodRecord(incoming(), moodId) &&
+                       incoming().moodId == existing().moodId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'mood', 'note', 'moodDate', 'privacy'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(moodId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 16. Stage 5 Calendar & Events (Patient full CRUD; Consented Caregiver read, add, and edit/delete own created events)
+    match /events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (
+        request.auth.uid == existing().patientUid ||
+        hasPatientConsent(existing().patientUid, request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasPatientConsent(resource.data.patientUid, request.auth.uid)
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       (
+                         request.auth.uid == incoming().patientUid ||
+                         hasPatientConsent(incoming().patientUid, request.auth.uid)
+                       ) &&
+                       incoming().keys().hasAll([
+                         'eventId', 'patientUid', 'title', 'description', 'category', 'eventDate',
+                         'startTime', 'endTime', 'location', 'reminderMinutesBefore',
+                         'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'eventId', 'patientUid', 'title', 'description', 'category', 'eventDate',
+                         'startTime', 'endTime', 'location', 'reminderTime', 'reminderMinutesBefore',
+                         'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCalendarEvent(incoming(), eventId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       isValidCalendarEvent(incoming(), eventId) &&
+                       incoming().eventId == existing().eventId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdByName == existing().createdByName &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         request.auth.uid == existing().patientUid ||
+                         (
+                           request.auth.uid == existing().createdBy &&
+                           hasPatientConsent(existing().patientUid, request.auth.uid)
+                         )
+                       ) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'category', 'eventDate', 'startTime', 'endTime',
+                         'location', 'reminderTime', 'reminderMinutesBefore', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(eventId) && (
+        request.auth.uid == existing().patientUid ||
+        (
+          request.auth.uid == existing().createdBy &&
+          hasPatientConsent(existing().patientUid, request.auth.uid)
+        )
+      );
+    }
+
+    // 17. Stage 6 Cognitive Games Catalog (Signed-in read-only; never client-mutable)
+    match /games/{gameId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    // 18. Stage 6 Patient Game Preferences (Patient manages favourites, difficulty, and sharing toggle; Consented Caregiver read-only)
+    match /gamePreferences/{patientUid} {
+      allow get: if isSignedIn() && isValidId(patientUid) && (
+        request.auth.uid == patientUid ||
+        hasPatientConsent(patientUid, request.auth.uid)
+      );
+      allow list: if false;
+
+      allow create, update: if isOwner(patientUid) &&
+                               isValidId(patientUid) &&
+                               incoming().keys().hasAll([
+                                 'patientUid', 'favouriteGameIds', 'preferredDifficulty',
+                                 'shareProgressWithCaregivers', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'patientUid', 'favouriteGameIds', 'preferredDifficulty',
+                                 'shareProgressWithCaregivers', 'updatedAt'
+                               ]) &&
+                               isValidGamePreferences(incoming(), patientUid);
+
+      allow delete: if isOwner(patientUid) && isValidId(patientUid);
+    }
+
+    // 19. Stage 6 Cognitive Game Sessions (Patient full CRUD; Consented Caregiver read-only ONLY when patient shares progress; Caregivers NEVER write/modify scores)
+    match /gameSessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (
+        request.auth.uid == existing().patientUid ||
+        hasGameProgressSharePermission(existing().patientUid, request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasGameProgressSharePermission(resource.data.patientUid, request.auth.uid)
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(sessionId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'sessionId', 'patientUid', 'gameId', 'gameName', 'difficulty',
+                         'score', 'attempts', 'completionStatus', 'durationSeconds', 'playedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'sessionId', 'patientUid', 'gameId', 'gameName', 'difficulty',
+                         'score', 'maxScore', 'attempts', 'completionStatus', 'durationSeconds',
+                         'playedAt', 'dateKey', 'updatedAt'
+                       ]) &&
+                       isValidGameSession(incoming(), sessionId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(sessionId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidGameSession(incoming(), sessionId) &&
+                       incoming().sessionId == existing().sessionId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().gameId == existing().gameId &&
+                       incoming().playedAt == existing().playedAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'gameName', 'difficulty', 'score', 'maxScore', 'attempts',
+                         'completionStatus', 'durationSeconds', 'dateKey', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(sessionId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 20. Stage 7 Emergency Contacts (Patient full CRUD; Consented Caregiver read-only; Stranger denied)
+    match /emergencyContacts/{contactId} {
+      allow get: if isSignedIn() && isValidId(contactId) && (
+        request.auth.uid == existing().patientUid ||
+        hasPatientConsent(existing().patientUid, request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasPatientConsent(resource.data.patientUid, request.auth.uid)
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(contactId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'contactId', 'patientUid', 'name', 'relationship',
+                         'phoneNumber', 'email', 'priority', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'contactId', 'patientUid', 'name', 'relationship',
+                         'phoneNumber', 'email', 'priority', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidEmergencyContact(incoming(), contactId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(contactId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidEmergencyContact(incoming(), contactId) &&
+                       incoming().contactId == existing().contactId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'relationship', 'phoneNumber', 'email', 'priority', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(contactId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 21. Stage 7 Safety & Privacy Preferences (Patient full CRUD; Consented Caregiver read-only)
+    match /safetyPreferences/{patientUid} {
+      allow get: if isSignedIn() && isValidId(patientUid) && (
+        request.auth.uid == patientUid ||
+        hasPatientConsent(patientUid, request.auth.uid)
+      );
+      allow list: if false;
+
+      allow create, update: if isOwner(patientUid) &&
+                               isValidId(patientUid) &&
+                               incoming().keys().hasAll([
+                                 'patientUid', 'sosNotifyCaregiverUids', 'shareLocationOnSos',
+                                 'saveVoiceHistory', 'allowAiAssistant', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'patientUid', 'sosNotifyCaregiverUids', 'shareLocationOnSos',
+                                 'saveVoiceHistory', 'allowAiAssistant', 'updatedAt'
+                               ]) &&
+                               isValidSafetyPreferences(incoming(), patientUid);
+
+      allow delete: if isOwner(patientUid) && isValidId(patientUid);
+    }
+
+    // 22. Stage 7 Emergency SOS Events (Patient creates/cancels/resolves; Consented Caregiver with canReceiveEmergencyAlerts reads/acknowledges/resolves; Caregiver NEVER fabricates or deletes)
+    match /sosEvents/{sosId} {
+      allow get: if isSignedIn() && isValidId(sosId) && (
+        request.auth.uid == existing().patientUid ||
+        hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canReceiveEmergencyAlerts')
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasCaregiverPermission(resource.data.patientUid, request.auth.uid, 'canReceiveEmergencyAlerts')
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(sosId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().acknowledgedBy == '' &&
+                       incoming().resolvedBy == '' &&
+                       incoming().keys().hasAll([
+                         'sosId', 'patientUid', 'patientName', 'status', 'locationAddress',
+                         'activatedAt', 'acknowledgedBy', 'acknowledgedByName', 'resolvedBy',
+                         'notifiedCaregiverUids', 'notes', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'sosId', 'patientUid', 'patientName', 'status', 'latitude', 'longitude',
+                         'locationAddress', 'activatedAt', 'acknowledgedBy', 'acknowledgedByName',
+                         'acknowledgedAt', 'resolvedBy', 'resolvedAt', 'notifiedCaregiverUids',
+                         'notes', 'updatedAt'
+                       ]) &&
+                       isValidSosEvent(incoming(), sosId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(sosId) &&
+                       isValidSosEvent(incoming(), sosId) &&
+                       incoming().sosId == existing().sosId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().patientName == existing().patientName &&
+                       incoming().activatedAt == existing().activatedAt &&
+                       (
+                         // Patient cancelling or resolving own SOS event
+                         (
+                           request.auth.uid == existing().patientUid &&
+                           incoming().status in ['CANCELLED', 'RESOLVED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'resolvedBy', 'resolvedAt', 'notes', 'updatedAt'
+                           ])
+                         ) ||
+                         // Consented Caregiver with canReceiveEmergencyAlerts acknowledging or resolving patient's SOS event
+                         (
+                           hasCaregiverPermission(existing().patientUid, request.auth.uid, 'canReceiveEmergencyAlerts') &&
+                           incoming().status in ['ACKNOWLEDGED', 'RESOLVED'] &&
+                           (
+                             (
+                               incoming().status == 'ACKNOWLEDGED' &&
+                               incoming().acknowledgedBy == request.auth.uid
+                             ) ||
+                             (
+                               incoming().status == 'RESOLVED' &&
+                               incoming().resolvedBy == request.auth.uid
+                             )
+                           ) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'acknowledgedBy', 'acknowledgedByName', 'acknowledgedAt',
+                             'resolvedBy', 'resolvedAt', 'notes', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(sosId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 23. Stage 7 Safe Places (Patient full CRUD; Consented Caregiver read-only; Stranger denied)
+    match /safePlaces/{placeId} {
+      allow get: if isSignedIn() && isValidId(placeId) && (
+        request.auth.uid == existing().patientUid ||
+        hasPatientConsent(existing().patientUid, request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && (
+        request.auth.uid == resource.data.patientUid ||
+        hasPatientConsent(resource.data.patientUid, request.auth.uid)
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(placeId) &&
+                       incoming().patientUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'placeId', 'patientUid', 'placeName', 'placeType',
+                         'address', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'placeId', 'patientUid', 'placeName', 'placeType',
+                         'address', 'latitude', 'longitude', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSafePlace(incoming(), placeId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(placeId) &&
+                       request.auth.uid == existing().patientUid &&
+                       isValidSafePlace(incoming(), placeId) &&
+                       incoming().placeId == existing().placeId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'placeName', 'placeType', 'address', 'latitude', 'longitude', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(placeId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 24. Stage 7 Authorized Patient-Caregiver Conversations (Strictly consented participants only)
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) &&
+                    (request.auth.uid == existing().patientUid || request.auth.uid == existing().caregiverUid) &&
+                    hasPatientConsent(existing().patientUid, existing().caregiverUid);
+
+      allow list: if isSignedIn() &&
+                     (request.auth.uid == resource.data.patientUid || request.auth.uid == resource.data.caregiverUid) &&
+                     hasPatientConsent(resource.data.patientUid, resource.data.caregiverUid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(conversationId) &&
+                       (request.auth.uid == incoming().patientUid || request.auth.uid == incoming().caregiverUid) &&
+                       hasPatientConsent(incoming().patientUid, incoming().caregiverUid) &&
+                       incoming().keys().hasAll([
+                         'conversationId', 'patientUid', 'caregiverUid', 'patientName',
+                         'caregiverName', 'lastMessagePreview', 'lastSenderUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'conversationId', 'patientUid', 'caregiverUid', 'patientName',
+                         'caregiverName', 'lastMessagePreview', 'lastSenderUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidConversation(incoming(), conversationId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(conversationId) &&
+                       (request.auth.uid == existing().patientUid || request.auth.uid == existing().caregiverUid) &&
+                       hasPatientConsent(existing().patientUid, existing().caregiverUid) &&
+                       isValidConversation(incoming(), conversationId) &&
+                       incoming().conversationId == existing().conversationId &&
+                       incoming().patientUid == existing().patientUid &&
+                       incoming().caregiverUid == existing().caregiverUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'patientName', 'caregiverName', 'lastMessagePreview', 'lastSenderUid', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(conversationId) &&
+                       request.auth.uid == existing().patientUid;
+    }
+
+    // 25. Stage 7 Patient-Caregiver Chat Messages (Strictly consented participants; receiver read-receipt only; immutable text)
+    match /messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) &&
+                    (request.auth.uid == existing().senderUid || request.auth.uid == existing().receiverUid) &&
+                    hasPatientConsent(existing().patientUid, existing().caregiverUid);
+
+      allow list: if isSignedIn() &&
+                     (request.auth.uid == resource.data.patientUid || request.auth.uid == resource.data.caregiverUid) &&
+                     hasPatientConsent(resource.data.patientUid, resource.data.caregiverUid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       incoming().senderUid == request.auth.uid &&
+                       (
+                         (incoming().senderUid == incoming().patientUid && incoming().receiverUid == incoming().caregiverUid) ||
+                         (incoming().senderUid == incoming().caregiverUid && incoming().receiverUid == incoming().patientUid)
+                       ) &&
+                       hasPatientConsent(incoming().patientUid, incoming().caregiverUid) &&
+                       (!('readAt' in incoming()) || incoming().readAt == null) &&
+                       incoming().keys().hasAll([
+                         'messageId', 'conversationId', 'patientUid', 'caregiverUid',
+                         'senderUid', 'receiverUid', 'messageText', 'sentAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'messageId', 'conversationId', 'patientUid', 'caregiverUid',
+                         'senderUid', 'receiverUid', 'messageText', 'sentAt', 'readAt'
+                       ]) &&
+                       isValidChatMessage(incoming(), messageId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       request.auth.uid == existing().receiverUid &&
+                       hasPatientConsent(existing().patientUid, existing().caregiverUid) &&
+                       isValidChatMessage(incoming(), messageId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['readAt']);
+
+      allow delete: if isSignedIn() && isValidId(messageId) && (
+        request.auth.uid == existing().senderUid ||
+        request.auth.uid == existing().patientUid
+      );
+    }
+
+    // 26. Stage 8 User Settings (Strictly owner-only; never readable or writable by caregivers or strangers)
+    match /userSettings/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(userId) &&
+                               incoming().keys().hasAll([
+                                 'uid', 'preferredLanguage', 'theme', 'textSize', 'highContrast',
+                                 'reducedMotion', 'simplifiedInterface', 'voiceAssistantEnabled',
+                                 'spokenNotificationsEnabled', 'soundEnabled', 'use24HourTime',
+                                 'dateFormatPattern', 'snoozeDurationMinutes',
+                                 'medicineRemindersEnabled', 'routineRemindersEnabled',
+                                 'eventRemindersEnabled', 'caregiverMessagesEnabled',
+                                 'emergencyAlertsEnabled', 'memoryUpdatesEnabled',
+                                 'generalAnnouncementsEnabled', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'uid', 'preferredLanguage', 'theme', 'textSize', 'highContrast',
+                                 'reducedMotion', 'simplifiedInterface', 'voiceAssistantEnabled',
+                                 'spokenNotificationsEnabled', 'soundEnabled', 'use24HourTime',
+                                 'dateFormatPattern', 'snoozeDurationMinutes',
+                                 'medicineRemindersEnabled', 'routineRemindersEnabled',
+                                 'eventRemindersEnabled', 'caregiverMessagesEnabled',
+                                 'emergencyAlertsEnabled', 'memoryUpdatesEnabled',
+                                 'generalAnnouncementsEnabled', 'updatedAt'
+                               ]) &&
+                               isValidUserSettings(incoming(), userId);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 27. Stage 8 Patient Privacy Settings (Patient full CRUD; Consented Caregiver read-only; Stranger denied)
+    match /privacySettings/{patientUid} {
+      allow get: if isSignedIn() && isValidId(patientUid) && (
+        request.auth.uid == patientUid ||
+        hasPatientConsent(patientUid, request.auth.uid)
+      );
+      allow list: if false;
+
+      allow create, update: if isOwner(patientUid) &&
+                               isValidId(patientUid) &&
+                               incoming().keys().hasAll([
+                                 'patientUid', 'diarySharing', 'moodSharing', 'gameProgressSharing',
+                                 'locationSharing', 'defaultDiaryPrivacy', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'patientUid', 'diarySharing', 'moodSharing', 'gameProgressSharing',
+                                 'locationSharing', 'defaultDiaryPrivacy', 'updatedAt'
+                               ]) &&
+                               isValidPrivacySettings(incoming(), patientUid);
+
+      allow delete: if isOwner(patientUid) && isValidId(patientUid);
+    }
+
+    // 28. Stage 8 Data Export Requests (Strictly owner-only audit trail)
+    match /dataExportRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) &&
+                    request.auth.uid == existing().uid;
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid == resource.data.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'requestId', 'uid', 'status', 'exportFormat', 'recordSummary', 'requestedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'requestId', 'uid', 'status', 'exportFormat', 'recordSummary', 'requestedAt', 'completedAt'
+                       ]) &&
+                       isValidDataExportRequest(incoming(), requestId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       request.auth.uid == existing().uid &&
+                       isValidDataExportRequest(incoming(), requestId) &&
+                       incoming().requestId == existing().requestId &&
+                       incoming().uid == existing().uid &&
+                       incoming().requestedAt == existing().requestedAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'recordSummary', 'completedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(requestId) &&
+                       request.auth.uid == existing().uid;
+    }
+
+    // 29. Stage 8 Data Deletion Requests (Strictly owner-only audit trail)
+    match /dataDeletionRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) &&
+                    request.auth.uid == existing().uid;
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid == resource.data.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'requestId', 'uid', 'requestType', 'status', 'summary',
+                         'itemsDeletedCount', 'reauthenticated', 'requestedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'requestId', 'uid', 'requestType', 'status', 'summary',
+                         'itemsDeletedCount', 'reauthenticated', 'requestedAt', 'completedAt'
+                       ]) &&
+                       isValidDataDeletionRequest(incoming(), requestId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       request.auth.uid == existing().uid &&
+                       isValidDataDeletionRequest(incoming(), requestId) &&
+                       incoming().requestId == existing().requestId &&
+                       incoming().uid == existing().uid &&
+                       incoming().requestType == existing().requestType &&
+                       incoming().requestedAt == existing().requestedAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'summary', 'itemsDeletedCount', 'reauthenticated', 'completedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(requestId) &&
+                       request.auth.uid == existing().uid;
+    }
+  }
+}

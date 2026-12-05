@@ -1,0 +1,582 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner-isolated authenticated user profile storing identity, immutable role, verification state, account status, and Care Space metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["PATIENT", "CAREGIVER"] },
+        "profileImageUrl": { "type": "string" },
+        "profileStoragePath": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "preferredName": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "personalNote": { "type": "string" },
+        "emailVerified": { "type": "boolean" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "DEACTIVATED"] },
+        "careSpaceId": { "type": "string" },
+        "careCode": { "type": "string" },
+        "emergencyContactName": { "type": "string" },
+        "emergencyContactPhone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "profileImageUrl", "emailVerified", "accountStatus", "careSpaceId", "careCode", "emergencyContactName", "emergencyContactPhone", "createdAt", "updatedAt"]
+    },
+    "CareSpace": {
+      "title": "CareSpace",
+      "description": "Shared patient care workspace gated by explicit patient consent.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "patientName": { "type": "string" },
+        "careCode": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "emergencyContactName": { "type": "string" },
+        "emergencyContactPhone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "patientName", "careCode", "memberUids", "emergencyContactName", "emergencyContactPhone", "createdAt", "updatedAt"]
+    },
+    "CareCodeLookup": {
+      "title": "CareCodeLookup",
+      "description": "Single-document lookup for 6-character Care Codes.",
+      "type": "object",
+      "properties": {
+        "careSpaceId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "patientName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["careSpaceId", "patientUid", "patientName", "createdAt"]
+    },
+    "CaregiverConnection": {
+      "title": "CaregiverConnection",
+      "description": "Explicit patient-consent relationship with per-caregiver canEditMemories and canManageMedicineSchedules flags.",
+      "type": "object",
+      "properties": {
+        "connectionId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "patientName": { "type": "string" },
+        "caregiverUid": { "type": "string" },
+        "caregiverName": { "type": "string" },
+        "caregiverEmail": { "type": "string" },
+        "careSpaceId": { "type": "string" },
+        "careCodeUsed": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED", "REVOKED"] },
+        "patientConsent": { "type": "boolean" },
+        "canEditMemories": { "type": "boolean" },
+        "canManageMedicineSchedules": { "type": "boolean" },
+        "canViewMemories": { "type": "boolean" },
+        "canAddMemories": { "type": "boolean" },
+        "canViewSharedDiary": { "type": "boolean" },
+        "canViewMedicineSchedules": { "type": "boolean" },
+        "canViewMedicineHistory": { "type": "boolean" },
+        "canViewRoutines": { "type": "boolean" },
+        "canViewMoodRecords": { "type": "boolean" },
+        "canViewGameProgress": { "type": "boolean" },
+        "canReceiveEmergencyAlerts": { "type": "boolean" },
+        "canViewSosLocation": { "type": "boolean" },
+        "invitationId": { "type": "string" },
+        "requestMessage": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["connectionId", "patientUid", "patientName", "caregiverUid", "caregiverName", "caregiverEmail", "careSpaceId", "careCodeUsed", "status", "patientConsent", "canEditMemories", "requestMessage", "participantUids", "createdAt", "updatedAt"]
+    },
+    "CaregiverInvitation": {
+      "title": "CaregiverInvitation",
+      "description": "Patient-initiated caregiver invitation addressed to a verified caregiver email.",
+      "type": "object",
+      "properties": {
+        "invitationId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "patientName": { "type": "string" },
+        "careSpaceId": { "type": "string" },
+        "careCode": { "type": "string" },
+        "invitedCaregiverEmail": { "type": "string" },
+        "inviteMessage": { "type": "string" },
+        "canEditMemories": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invitationId", "patientUid", "patientName", "careSpaceId", "careCode", "invitedCaregiverEmail", "inviteMessage", "canEditMemories", "status", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Stage 3 Memory Book entry.",
+      "type": "object",
+      "properties": {
+        "memoryId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrls": { "type": "array" },
+        "storagePaths": { "type": "array" },
+        "memoryDate": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "category": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memoryId", "patientUid", "title", "description", "imageUrls", "storagePaths", "memoryDate", "location", "category", "createdBy", "createdByName", "updatedBy", "updatedByName", "createdAt", "updatedAt"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Stage 3 Important People directory entry.",
+      "type": "object",
+      "properties": {
+        "personId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "name": { "type": "string" },
+        "relationship": { "type": "string" },
+        "profileImageUrl": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "description": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["personId", "patientUid", "name", "relationship", "profileImageUrl", "storagePath", "phoneNumber", "description", "notes", "createdAt", "updatedAt"]
+    },
+    "MedicineItem": {
+      "title": "MedicineItem",
+      "description": "Stage 4 prescribed medicine record owned by Patient. Caregivers with explicit schedule permission may adjust reminder schedules only and cannot alter dosage or instructions.",
+      "type": "object",
+      "properties": {
+        "medicineId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "medicineName": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "dosage": { "type": "string" },
+        "instructions": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["ONCE_DAILY", "TWICE_DAILY", "THREE_TIMES_DAILY", "FOUR_TIMES_DAILY", "SPECIFIC_DAYS", "CUSTOM"] },
+        "reminderTimes": { "type": "array", "description": "List of HH:mm local reminder times (1..8)" },
+        "selectedDays": { "type": "array", "description": "List of ISO weekday integers 1 (Mon)..7 (Sun); empty means every day" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["medicineId", "patientUid", "medicineName", "imageUrl", "storagePath", "dosage", "instructions", "frequency", "reminderTimes", "selectedDays", "startDate", "notes", "createdBy", "createdByName", "updatedBy", "updatedByName", "createdAt", "updatedAt", "isActive"]
+    },
+    "MedicineLog": {
+      "title": "MedicineLog",
+      "description": "Stage 4 medicine reminder response history (TAKEN, NOT_TAKEN, SNOOZED, MISSED).",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string" },
+        "medicineId": { "type": "string" },
+        "medicineName": { "type": "string" },
+        "dosage": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "scheduledTime": { "type": "string", "format": "date-time" },
+        "responseTime": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["TAKEN", "NOT_TAKEN", "SNOOZED", "MISSED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "medicineId", "medicineName", "dosage", "patientUid", "scheduledTime", "responseTime", "status", "notes", "createdAt"]
+    },
+    "CareNotification": {
+      "title": "CareNotification",
+      "description": "Stage 4 deduplicated caregiver/patient medicine notification ledger.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string" },
+        "userUid": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "type": { "type": "string", "enum": ["MISSED_MEDICINE", "NOT_TAKEN_MEDICINE", "SCHEDULE_CHANGE"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "relatedMedicineId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isRead": { "type": "boolean" }
+      },
+      "required": ["notificationId", "userUid", "patientUid", "type", "title", "message", "relatedMedicineId", "createdAt", "isRead"]
+    },
+    "ReminderSettings": {
+      "title": "ReminderSettings",
+      "description": "Patient-controlled snooze, missed-dose grace window, and caregiver notification preferences.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "snoozeMinutes": { "type": "integer" },
+        "missedGraceMinutes": { "type": "integer" },
+        "notifyCaregiverOnMissed": { "type": "boolean" },
+        "notifyCaregiverOnNotTaken": { "type": "boolean" },
+        "notifyCaregiverOnScheduleChange": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "snoozeMinutes", "missedGraceMinutes", "notifyCaregiverOnMissed", "notifyCaregiverOnNotTaken", "notifyCaregiverOnScheduleChange", "updatedAt"]
+    },
+    "Stage5DiaryEntry": {
+      "title": "Stage5DiaryEntry",
+      "description": "Patient personal diary entry with strict PRIVATE or SHARED_WITH_CAREGIVER visibility enforced in Firestore rules.",
+      "type": "object",
+      "properties": {
+        "entryId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "imageUrls": { "type": "array" },
+        "storagePaths": { "type": "array" },
+        "entryDate": { "type": "string", "format": "date-time" },
+        "privacy": { "type": "string", "enum": ["PRIVATE", "SHARED_WITH_CAREGIVER"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entryId", "patientUid", "title", "content", "imageUrls", "storagePaths", "entryDate", "privacy", "createdAt", "updatedAt"]
+    },
+    "DailyRoutine": {
+      "title": "DailyRoutine",
+      "description": "Patient daily routine activity with scheduled time and recurring weekdays.",
+      "type": "object",
+      "properties": {
+        "routineId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "scheduledTime": { "type": "string" },
+        "recurringDays": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["routineId", "patientUid", "title", "description", "iconKey", "scheduledTime", "recurringDays", "isActive", "createdBy", "createdAt", "updatedAt"]
+    },
+    "RoutineLog": {
+      "title": "RoutineLog",
+      "description": "Completion and snooze log for a scheduled daily routine occurrence.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string" },
+        "routineId": { "type": "string" },
+        "routineTitle": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "scheduledTime": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["COMPLETED", "SNOOZED", "SKIPPED"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "routineId", "routineTitle", "patientUid", "scheduledTime", "status", "updatedAt"]
+    },
+    "MoodRecord": {
+      "title": "MoodRecord",
+      "description": "Patient daily mood entry with explicit PRIVATE or SHARED_WITH_CAREGIVER privacy setting.",
+      "type": "object",
+      "properties": {
+        "moodId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "mood": { "type": "string", "enum": ["VERY_HAPPY", "HAPPY", "NEUTRAL", "SAD", "ANXIOUS", "TIRED"] },
+        "note": { "type": "string" },
+        "moodDate": { "type": "string", "format": "date-time" },
+        "privacy": { "type": "string", "enum": ["PRIVATE", "SHARED_WITH_CAREGIVER"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["moodId", "patientUid", "mood", "note", "moodDate", "privacy", "createdAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Patient and authorized caregiver calendar event with reminder settings.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["DOCTOR_APPOINTMENT", "FAMILY_BIRTHDAY", "FAMILY_GATHERING", "IMPORTANT_MEETING", "PERSONAL_ACTIVITY", "SPECIAL_OCCASION"] },
+        "eventDate": { "type": "string", "format": "date-time" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "location": { "type": "string" },
+        "reminderTime": { "type": "string", "format": "date-time" },
+        "reminderMinutesBefore": { "type": "integer" },
+        "createdBy": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "patientUid", "title", "description", "category", "eventDate", "startTime", "endTime", "location", "reminderMinutesBefore", "createdBy", "createdByName", "createdAt", "updatedAt"]
+    },
+    "GameCatalogItem": {
+      "title": "GameCatalogItem",
+      "description": "Catalog metadata for Stage 6 cognitive games and brain activities.",
+      "type": "object",
+      "properties": {
+        "gameId": { "type": "string" },
+        "gameName": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "difficultyLevels": { "type": "array" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["gameId", "gameName", "description", "category", "difficultyLevels", "isActive"]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Completed or stopped cognitive game session owned by a Patient, readable by consented caregivers only when patient shares game progress.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "gameId": { "type": "string" },
+        "gameName": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "score": { "type": "integer" },
+        "attempts": { "type": "integer" },
+        "completionStatus": { "type": "string", "enum": ["COMPLETED", "IN_PROGRESS", "STOPPED"] },
+        "durationSeconds": { "type": "integer" },
+        "playedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "patientUid", "gameId", "gameName", "difficulty", "score", "attempts", "completionStatus", "durationSeconds", "playedAt"]
+    },
+    "GamePreferences": {
+      "title": "GamePreferences",
+      "description": "Patient favourite games, preferred difficulty level, and caregiver progress sharing consent toggle.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "favouriteGameIds": { "type": "array" },
+        "preferredDifficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "shareProgressWithCaregivers": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "favouriteGameIds", "preferredDifficulty", "shareProgressWithCaregivers", "updatedAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Patient-owned emergency contact with priority ordering (priority 1 is primary contact).",
+      "type": "object",
+      "properties": {
+        "contactId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "name": { "type": "string" },
+        "relationship": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "priority": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contactId", "patientUid", "name", "relationship", "phoneNumber", "email", "priority", "createdAt", "updatedAt"]
+    },
+    "SafetyPreferences": {
+      "title": "SafetyPreferences",
+      "description": "Patient consent settings for SOS caregiver recipients, optional SOS location sharing, voice history saving, and optional AI assistant.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "sosNotifyCaregiverUids": { "type": "array" },
+        "shareLocationOnSos": { "type": "boolean" },
+        "saveVoiceHistory": { "type": "boolean" },
+        "allowAiAssistant": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "sosNotifyCaregiverUids", "shareLocationOnSos", "saveVoiceHistory", "allowAiAssistant", "updatedAt"]
+    },
+    "SosEvent": {
+      "title": "SosEvent",
+      "description": "Patient-confirmed emergency SOS event with optional consent-based location and caregiver acknowledgement lifecycle.",
+      "type": "object",
+      "properties": {
+        "sosId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "patientName": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "ACKNOWLEDGED", "RESOLVED", "CANCELLED"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "locationAddress": { "type": "string" },
+        "activatedAt": { "type": "string", "format": "date-time" },
+        "acknowledgedBy": { "type": "string" },
+        "acknowledgedByName": { "type": "string" },
+        "acknowledgedAt": { "type": "string", "format": "date-time" },
+        "resolvedBy": { "type": "string" },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "notifiedCaregiverUids": { "type": "array" },
+        "notes": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sosId", "patientUid", "patientName", "status", "locationAddress", "activatedAt", "acknowledgedBy", "acknowledgedByName", "resolvedBy", "notifiedCaregiverUids", "notes", "updatedAt"]
+    },
+    "SafePlace": {
+      "title": "SafePlace",
+      "description": "Trusted familiar location saved by the patient for calm orientation and emergency context.",
+      "type": "object",
+      "properties": {
+        "placeId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "placeName": { "type": "string" },
+        "placeType": { "type": "string", "enum": ["HOME", "HOSPITAL", "FAMILY_HOME", "FRIEND_HOME", "OTHER"] },
+        "address": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["placeId", "patientUid", "placeName", "placeType", "address", "notes", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Authorized 1-to-1 communication thread between a patient and a consented caregiver.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "caregiverUid": { "type": "string" },
+        "patientName": { "type": "string" },
+        "caregiverName": { "type": "string" },
+        "lastMessagePreview": { "type": "string" },
+        "lastSenderUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "patientUid", "caregiverUid", "patientName", "caregiverName", "lastMessagePreview", "lastSenderUid", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual text message within an authorized patient-caregiver conversation with read receipt.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "patientUid": { "type": "string" },
+        "caregiverUid": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "receiverUid": { "type": "string" },
+        "messageText": { "type": "string" },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "readAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "conversationId", "patientUid", "caregiverUid", "senderUid", "receiverUid", "messageText", "sentAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Owner-only synced language, theme, accessibility, reminder, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "kn", "hi"] },
+        "theme": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "textSize": { "type": "string", "enum": ["SMALL", "NORMAL", "LARGE", "EXTRA_LARGE"] },
+        "highContrast": { "type": "boolean" },
+        "reducedMotion": { "type": "boolean" },
+        "simplifiedInterface": { "type": "boolean" },
+        "voiceAssistantEnabled": { "type": "boolean" },
+        "spokenNotificationsEnabled": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "use24HourTime": { "type": "boolean" },
+        "dateFormatPattern": { "type": "string" },
+        "snoozeDurationMinutes": { "type": "integer" },
+        "medicineRemindersEnabled": { "type": "boolean" },
+        "routineRemindersEnabled": { "type": "boolean" },
+        "eventRemindersEnabled": { "type": "boolean" },
+        "caregiverMessagesEnabled": { "type": "boolean" },
+        "emergencyAlertsEnabled": { "type": "boolean" },
+        "memoryUpdatesEnabled": { "type": "boolean" },
+        "generalAnnouncementsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "preferredLanguage", "theme", "textSize", "highContrast", "reducedMotion", "simplifiedInterface", "voiceAssistantEnabled", "spokenNotificationsEnabled", "soundEnabled", "use24HourTime", "dateFormatPattern", "snoozeDurationMinutes", "medicineRemindersEnabled", "routineRemindersEnabled", "eventRemindersEnabled", "caregiverMessagesEnabled", "emergencyAlertsEnabled", "memoryUpdatesEnabled", "generalAnnouncementsEnabled", "updatedAt"]
+    },
+    "PrivacySettings": {
+      "title": "PrivacySettings",
+      "description": "Patient-controlled global sharing toggles enforced in Firestore rules.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string" },
+        "diarySharing": { "type": "boolean" },
+        "moodSharing": { "type": "boolean" },
+        "gameProgressSharing": { "type": "boolean" },
+        "locationSharing": { "type": "boolean" },
+        "defaultDiaryPrivacy": { "type": "string", "enum": ["PRIVATE", "SHARED_WITH_CAREGIVER"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "diarySharing", "moodSharing", "gameProgressSharing", "locationSharing", "defaultDiaryPrivacy", "updatedAt"]
+    },
+    "DataExportRequest": {
+      "title": "DataExportRequest",
+      "description": "Owner-only audit record for personal JSON data exports.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "uid": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTED", "COMPLETED", "FAILED"] },
+        "exportFormat": { "type": "string", "enum": ["JSON"] },
+        "recordSummary": { "type": "string" },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "uid", "status", "exportFormat", "recordSummary", "requestedAt"]
+    },
+    "DataDeletionRequest": {
+      "title": "DataDeletionRequest",
+      "description": "Owner-only audit record for selective data deletions and account deletion requests.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "uid": { "type": "string" },
+        "requestType": { "type": "string", "enum": ["SELECTED_DIARY", "SELECTED_MEMORIES", "SELECTED_PHOTOS", "SELECTED_RECORDS", "ALL_PERSONAL_DATA", "FULL_ACCOUNT"] },
+        "status": { "type": "string", "enum": ["REQUESTED", "COMPLETED", "FAILED"] },
+        "summary": { "type": "string" },
+        "itemsDeletedCount": { "type": "integer" },
+        "reauthenticated": { "type": "boolean" },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "uid", "requestType", "status", "summary", "itemsDeletedCount", "reauthenticated", "requestedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" } },
+    "/careSpaces/{careSpaceId}": { "schema": { "$ref": "#/entities/CareSpace" } },
+    "/careCodes/{code}": { "schema": { "$ref": "#/entities/CareCodeLookup" } },
+    "/caregiverConnections/{connectionId}": { "schema": { "$ref": "#/entities/CaregiverConnection" } },
+    "/caregiverInvitations/{invitationId}": { "schema": { "$ref": "#/entities/CaregiverInvitation" } },
+    "/memories/{memoryId}": { "schema": { "$ref": "#/entities/MemoryItem" } },
+    "/familyMembers/{personId}": { "schema": { "$ref": "#/entities/FamilyMember" } },
+    "/medicines/{medicineId}": { "schema": { "$ref": "#/entities/MedicineItem" } },
+    "/medicineLogs/{logId}": { "schema": { "$ref": "#/entities/MedicineLog" } },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/CareNotification" } },
+    "/reminderSettings/{patientUid}": { "schema": { "$ref": "#/entities/ReminderSettings" } },
+    "/diaryEntries/{entryId}": { "schema": { "$ref": "#/entities/Stage5DiaryEntry" } },
+    "/routines/{routineId}": { "schema": { "$ref": "#/entities/DailyRoutine" } },
+    "/routineLogs/{logId}": { "schema": { "$ref": "#/entities/RoutineLog" } },
+    "/moodRecords/{moodId}": { "schema": { "$ref": "#/entities/MoodRecord" } },
+    "/events/{eventId}": { "schema": { "$ref": "#/entities/CalendarEvent" } },
+    "/games/{gameId}": { "schema": { "$ref": "#/entities/GameCatalogItem" } },
+    "/gameSessions/{sessionId}": { "schema": { "$ref": "#/entities/GameSession" } },
+    "/gamePreferences/{patientUid}": { "schema": { "$ref": "#/entities/GamePreferences" } },
+    "/emergencyContacts/{contactId}": { "schema": { "$ref": "#/entities/EmergencyContact" } },
+    "/safetyPreferences/{patientUid}": { "schema": { "$ref": "#/entities/SafetyPreferences" } },
+    "/sosEvents/{sosId}": { "schema": { "$ref": "#/entities/SosEvent" } },
+    "/safePlaces/{placeId}": { "schema": { "$ref": "#/entities/SafePlace" } },
+    "/conversations/{conversationId}": { "schema": { "$ref": "#/entities/Conversation" } },
+    "/messages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" } },
+    "/userSettings/{userId}": { "schema": { "$ref": "#/entities/UserSettings" } },
+    "/privacySettings/{patientUid}": { "schema": { "$ref": "#/entities/PrivacySettings" } },
+    "/dataExportRequests/{requestId}": { "schema": { "$ref": "#/entities/DataExportRequest" } },
+    "/dataDeletionRequests/{requestId}": { "schema": { "$ref": "#/entities/DataDeletionRequest" } }
+  }
+}

@@ -1,0 +1,194 @@
+<resources>
+    <string name="app_name">MemoryBridge AI</string>
+    <string name="app_tagline">ಪ್ರತಿ ನೆನಪೂ ಮಹತ್ವದ್ದು. ಪ್ರತಿ ಕ್ಷಣವೂ ಸಂಪರ್ಕಿತ.</string>
+    <string name="action_get_started">ಪ್ರಾರಂಭಿಸಿ</string>
+    <string name="action_sign_in">ಸೈನ್ ಇನ್</string>
+    <string name="action_sign_in_google">Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ</string>
+    <string name="action_sign_out">ಸೈನ್ ಔಟ್</string>
+    <string name="action_continue">ಮುಂದುವರಿಸಿ</string>
+    <string name="action_back">ಹಿಂದೆ</string>
+    <string name="action_next">ಮುಂದೆ</string>
+    <string name="action_save">ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ</string>
+    <string name="action_cancel">ರದ್ದುಮಾಡಿ</string>
+    <string name="action_confirm">ದೃಢೀಕರಿಸಿ</string>
+    <string name="action_delete">ಅಳಿಸಿ</string>
+    <string name="action_copy_code">ಕೋಡ್ ನಕಲಿಸಿ</string>
+    <string name="role_patient">ರೋಗಿ</string>
+    <string name="role_caregiver">ಆರೈಕೆದಾರರು</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_reminders_name">ಔಷಧಿ ಮತ್ತು ದೈನಂದಿನ ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="channel_reminders_desc">ಔಷಧಿಗಳು ಮತ್ತು ದೈನಂದಿನ ಚಟುವಟಿಕೆಗಳಿಗಾಗಿ ಸೌಮ್ಯ ಜ್ಞಾಪನೆಗಳು.</string>
+    <string name="channel_alerts_name">ತುರ್ತು ಆರೈಕೆ ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="channel_alerts_desc">ರೋಗಿಗಳು ಮತ್ತು ಆರೈಕೆದಾರರ ನಡುವೆ ಹಂಚಲಾಗುವ ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು.</string>
+
+    <!-- Primary Navigation -->
+    <string name="nav_home">ಮುಖಪುಟ</string>
+    <string name="nav_memories">ನೆನಪುಗಳು</string>
+    <string name="nav_medicines">ಔಷಧಿಗಳು</string>
+    <string name="nav_daily_life">ದೈನಂದಿನ ಜೀವನ</string>
+    <string name="nav_games">ಆಟಗಳು</string>
+    <string name="nav_assistant">ಸಹಾಯಕ</string>
+    <string name="nav_safety">ಭದ್ರತೆ</string>
+    <string name="nav_account">ಖಾತೆ</string>
+    <string name="nav_care_hub">ಆರೈಕೆ ಕೇಂದ್ರ</string>
+    <string name="nav_patients">ರೋಗಿಗಳು</string>
+    <string name="nav_messages">ಸಂದೇಶಗಳು</string>
+    <string name="nav_alerts">ಎಚ್ಚರಿಕೆಗಳು</string>
+
+    <!-- Major Screen Titles -->
+    <string name="title_patient_home">ಸುಸ್ವಾಗತ</string>
+    <string name="title_caregiver_home">ಆರೈಕೆದಾರರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</string>
+    <string name="title_memory_book">ನೆನಪುಗಳ ಪುಸ್ತಕ</string>
+    <string name="title_medicines">ಔಷಧಿಗಳು ಮತ್ತು ವೇಳಾಪಟ್ಟಿ</string>
+    <string name="title_daily_life">ದೈನಂದಿನ ಜೀವನ ಮತ್ತು ಡೈರಿ</string>
+    <string name="title_brain_games">ಮೆದುಳಿನ ಚಟುವಟಿಕೆಗಳು</string>
+    <string name="title_voice_assistant">ಮೆಮೊರಿಬ್ರಿಡ್ಜ್ ಸಹಾಯಕ</string>
+    <string name="title_emergency_sos">ತುರ್ತು SOS</string>
+    <string name="title_safe_places">ಸುರಕ್ಷಿತ ಸ್ಥಳಗಳು</string>
+    <string name="title_caregiver_chat">ಆರೈಕೆದಾರರ ಸಂದೇಶಗಳು</string>
+
+    <!-- Stage 8: Profile & Edit Profile -->
+    <string name="screen_user_profile">ನನ್ನ ಪ್ರೊಫೈಲ್</string>
+    <string name="screen_edit_profile">ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ</string>
+    <string name="profile_edit_button">ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ</string>
+    <string name="profile_change_photo">ಪ್ರೊಫೈಲ್ ಫೋಟೋ ಬದಲಾಯಿಸಿ</string>
+    <string name="profile_full_name">ಪೂರ್ಣ ಹೆಸರು</string>
+    <string name="profile_preferred_name">ಇಷ್ಟದ ಹೆಸರು (ಐಚ್ಛಿಕ)</string>
+    <string name="profile_email">ನೋಂದಾಯಿತ ಇಮೇಲ್</string>
+    <string name="profile_role">ಖಾತೆಯ ಪಾತ್ರ</string>
+    <string name="profile_role_locked_note">ಭದ್ರತೆಗಾಗಿ ಖಾತೆಯ ಪಾತ್ರವನ್ನು ಇಲ್ಲಿ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
+    <string name="profile_phone">ಫೋನ್ ಸಂಖ್ಯೆ</string>
+    <string name="profile_dob">ಜನ್ಮ ದಿನಾಂಕ (ಐಚ್ಛಿಕ)</string>
+    <string name="profile_personal_note">ವೈಯಕ್ತಿಕ ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)</string>
+    <string name="profile_emergency_name">ತುರ್ತು ಸಂಪರ್ಕದ ಹೆಸರು</string>
+    <string name="profile_emergency_phone">ತುರ್ತು ಸಂಪರ್ಕದ ಫೋನ್</string>
+    <string name="profile_saved_success">ಪ್ರೊಫೈಲ್ ಯಶಸ್ವಿಯಾಗಿ ಉಳಿಸಲಾಗಿದೆ.</string>
+    <string name="profile_photo_uploading">ಪ್ರೊಫೈಲ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ…</string>
+
+    <!-- Stage 8: Settings Dashboard -->
+    <string name="screen_settings">ಅಪ್ಲಿಕೇಶನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="settings_general_section">ಸಾಮಾನ್ಯ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="settings_reminders_section">ಜ್ಞಾಪನೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="settings_privacy_section">ಗೌಪ್ಯತೆ ಮತ್ತು ಡೇಟಾ</string>
+    <string name="settings_accessibility_section">ಪ್ರವೇಶಸಾಧ್ಯತೆ</string>
+    <string name="settings_language">ಭಾಷೆ</string>
+    <string name="settings_theme">ಅಪ್ಲಿಕೇಶನ್ ಥೀಮ್</string>
+    <string name="settings_theme_system">ಸಿಸ್ಟಮ್ ಡೀಫಾಲ್ಟ್</string>
+    <string name="settings_theme_light">ಬೆಳಕು</string>
+    <string name="settings_theme_dark">ಕತ್ತಲೆ</string>
+    <string name="settings_sound">ಧ್ವನಿ ಪರಿಣಾಮಗಳು</string>
+    <string name="settings_time_24h">24-ಗಂಟೆಗಳ ಗಡಿಯಾರ ಬಳಸಿ</string>
+    <string name="settings_date_format">ದಿನಾಂಕದ ವಿನ್ಯಾಸ</string>
+    <string name="settings_snooze_duration">ಜ್ಞಾಪನೆ ಸ್ನೂಜ್ ಅವಧಿ</string>
+    <string name="settings_notifications_title">ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳು</string>
+    <string name="settings_notifications_subtitle">ಯಾವ ಜ್ಞಾಪನೆಗಳು ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳು ಬರಬೇಕೆಂದು ಆರಿಸಿ</string>
+    <string name="settings_accessibility_title">ಪ್ರವೇಶಸಾಧ್ಯತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="settings_accessibility_subtitle">ಪಠ್ಯದ ಗಾತ್ರ, ಹೆಚ್ಚಿನ ಕಾಂಟ್ರಾಸ್ಟ್, ಧ್ವನಿ ಮತ್ತು ಸರಳ ವಿನ್ಯಾಸ</string>
+    <string name="settings_language_title">ಭಾಷಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="settings_language_subtitle">English, ಕನ್ನಡ (Kannada), हिन्दी (Hindi)</string>
+    <string name="settings_privacy_title">ಗೌಪ್ಯತೆ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</string>
+    <string name="settings_privacy_subtitle">ಆರೈಕೆದಾರರ ಅನುಮತಿಗಳು ಮತ್ತು ಡೇಟಾ ಹಂಚಿಕೆಯನ್ನು ನಿಯಂತ್ರಿಸಿ</string>
+    <string name="settings_data_mgmt_title">ಡೇಟಾ ನಿರ್ವಹಣೆ ಮತ್ತು ರಫ್ತು</string>
+    <string name="settings_data_mgmt_subtitle">ಉಳಿಸಿದ ದಾಖಲೆಗಳನ್ನು ನೋಡಿ, JSON ರಫ್ತು ಮಾಡಿ ಅಥವಾ ಡೇಟಾ ಅಳಿಸಿ</string>
+
+    <!-- Stage 8: Notification Settings -->
+    <string name="screen_notification_settings">ಅಧಿಸೂಚನೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="notif_medicine">ಔಷಧಿ ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="notif_medicine_desc">ಸೂಚಿಸಿದ ಔಷಧಿಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯದಲ್ಲಿ ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="notif_routine">ದೈನಂದಿನ ದಿನಚರಿ ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="notif_routine_desc">ಊಟ, ನಡಿಗೆ ಮತ್ತು ದೈನಂದಿನ ಚಟುವಟಿಕೆಗಳಿಗೆ ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="notif_events">ಕ್ಯಾಲೆಂಡರ್ ಕಾರ್ಯಕ್ರಮಗಳು</string>
+    <string name="notif_events_desc">ವೈದ್ಯರ ಭೇಟಿ, ಹುಟ್ಟುಹಬ್ಬ ಮತ್ತು ಕುಟುಂಬ ಕಾರ್ಯಕ್ರಮಗಳ ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="notif_caregiver_messages">ಆರೈಕೆದಾರರ ಸಂದೇಶಗಳು</string>
+    <string name="notif_caregiver_messages_desc">ಸಂಪರ್ಕಿತ ಆರೈಕೆದಾರರು ಸಂದೇಶ ಕಳುಹಿಸಿದಾಗ ಅಧಿಸೂಚನೆ</string>
+    <string name="notif_emergency_alerts">ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="notif_emergency_alerts_desc">ನಿಮ್ಮ ಮತ್ತು ಆರೈಕೆದಾರರ ನಡುವಿನ ಮುಖ್ಯ SOS ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="notif_memory_updates">ನೆನಪುಗಳ ನವೀಕರಣಗಳು</string>
+    <string name="notif_memory_updates_desc">ಕುಟುಂಬದ ನೆನಪುಗಳನ್ನು ಸೇರಿಸಿದಾಗ ಅಥವಾ ನವೀಕರಿಸಿದಾಗ ಅಧಿಸೂಚನೆ</string>
+    <string name="notif_general">ಸಾಮಾನ್ಯ ಪ್ರಕಟಣೆಗಳು</string>
+    <string name="notif_general_desc">ಉಪಯುಕ್ತ ಆರೈಕೆ ಸಲಹೆಗಳು ಮತ್ತು ಅಪ್ಲಿಕೇಶನ್ ನವೀಕರಣಗಳು</string>
+    <string name="notif_emergency_disable_title">ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುವುದೇ?</string>
+    <string name="notif_emergency_disable_body">ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳನ್ನು ಆಫ್ ಮಾಡುವುದರಿಂದ ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ SOS ಅಧಿಸೂಚನೆಗಳು ತಡವಾಗಬಹುದು. ನೀವು ಖಚಿತವಾಗಿಯೂ ಇವುಗಳನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲು ಬಯಸುವಿರಾ?</string>
+    <string name="notif_emergency_disable_confirm">ಎಚ್ಚರಿಕೆಗಳನ್ನು ಆಫ್ ಮಾಡಿ</string>
+
+    <!-- Stage 8: Accessibility Settings -->
+    <string name="screen_accessibility_settings">ಪ್ರವೇಶಸಾಧ್ಯತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="a11y_text_size">ಪಠ್ಯದ ಗಾತ್ರ</string>
+    <string name="a11y_text_small">ಚಿಕ್ಕದು</string>
+    <string name="a11y_text_normal">ಸಾಮಾನ್ಯ</string>
+    <string name="a11y_text_large">ದೊಡ್ಡದು</string>
+    <string name="a11y_text_extra_large">ಅತಿ ದೊಡ್ಡದು</string>
+    <string name="a11y_preview_title">ಪಠ್ಯ ಸ್ಪಷ್ಟತೆಯ ಮುನ್ನೋಟ</string>
+    <string name="a11y_preview_sample">ಶುಭೋದಯ! ಇಂದು ಬೆಳಿಗ್ಗೆ ನಿಮ್ಮ ಔಷಧಿಯನ್ನು ತೆಗೆದುಕೊಳ್ಳಲು ನೆನಪಿಡಿ ಮತ್ತು ಶಾಂತವಾದ ನಡಿಗೆಯನ್ನು ಆನಂದಿಸಿ.</string>
+    <string name="a11y_high_contrast">ಹೆಚ್ಚಿನ ಕಾಂಟ್ರಾಸ್ಟ್ ಮೋಡ್</string>
+    <string name="a11y_high_contrast_desc">ಸ್ಪಷ್ಟವಾದ ಗಡಿಗಳು ಮತ್ತು ಉತ್ತಮ ಪಠ್ಯ ಕಾಂಟ್ರಾಸ್ಟ್</string>
+    <string name="a11y_reduced_motion">ಅನಿಮೇಷನ್ ಕಡಿಮೆ ಮಾಡಿ</string>
+    <string name="a11y_reduced_motion_desc">ಕಣ್ಣಿನ ಆರಾಮಕ್ಕಾಗಿ ಚಲನೆಗಳನ್ನು ಕಡಿಮೆ ಮಾಡಿ</string>
+    <string name="a11y_simplified_ui">ಸರಳೀಕೃತ ಇಂಟರ್‌ಫೇಸ್</string>
+    <string name="a11y_simplified_ui_desc">ಹೆಚ್ಚು ಅಂತರ ಮತ್ತು ಸ್ಪಷ್ಟ ಕಾರ್ಡ್‌ಗಳೊಂದಿಗೆ ಸುಲಭ ವಿನ್ಯಾಸ</string>
+    <string name="a11y_voice_assistant">ಧ್ವನಿ ಸಹಾಯಕ</string>
+    <string name="a11y_voice_assistant_desc">ಧ್ವನಿ ಆಜ್ಞೆಗಳು ಮತ್ತು ಮಾತನಾಡುವ ಉತ್ತರಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ</string>
+    <string name="a11y_spoken_notifications">ಮಾತನಾಡುವ ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="a11y_spoken_notifications_desc">ಮುಖ್ಯ ಜ್ಞಾಪನೆಗಳನ್ನು ಜೋರಾಗಿ ಓದಿ ಹೇಳಿ</string>
+
+    <!-- Stage 8: Language Settings -->
+    <string name="screen_language_settings">ಭಾಷಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="lang_subtitle">ನಿಮ್ಮ ಇಷ್ಟದ ಭಾಷೆಯನ್ನು ಆರಿಸಿ. ಬದಲಾವಣೆಗಳು ತಕ್ಷಣವೇ ಅನ್ವಯಿಸುತ್ತವೆ.</string>
+    <string name="lang_english">English</string>
+    <string name="lang_kannada">ಕನ್ನಡ (Kannada)</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+    <string name="lang_applied_banner">ಅಪ್ಲಿಕೇಶನ್ ಭಾಷೆ ತಕ್ಷಣವೇ ಬದಲಾಗಿದೆ.</string>
+
+    <!-- Stage 8: Privacy Dashboard & Caregiver Permissions -->
+    <string name="screen_privacy_dashboard">ಗೌಪ್ಯತೆ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</string>
+    <string name="screen_caregiver_permissions">ಆರೈಕೆದಾರರ ಅನುಮತಿಗಳು</string>
+    <string name="privacy_global_controls">ವೈಯಕ್ತಿಕ ಡೇಟಾ ಹಂಚಿಕೆ ನಿಯಂತ್ರಣಗಳು</string>
+    <string name="privacy_diary_sharing">ಹಂಚಿದ ಡೈರಿ ನೋಡಲು ಅನುಮತಿಸಿ</string>
+    <string name="privacy_diary_sharing_desc">ಖಾಸಗಿ ಡೈರಿ ಬರಹಗಳು ಯಾವಾಗಲೂ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತವೆ. ಇದನ್ನು ಆಫ್ ಮಾಡಿದರೆ ಹಂಚಿದ ಬರಹಗಳೂ ಮರೆಯಾಗುತ್ತವೆ.</string>
+    <string name="privacy_mood_sharing">ಮನಸ್ಥಿತಿ ದಾಖಲೆಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="privacy_mood_sharing_desc">ನೀವು ಹಂಚಿದ ಮನಸ್ಥಿತಿ ದಾಖಲೆಗಳನ್ನು ಅನುಮತಿಸಿದ ಆರೈಕೆದಾರರಿಗೆ ತೋರಿಸಿ.</string>
+    <string name="privacy_game_sharing">ಮೆದುಳಿನ ಆಟಗಳ ಪ್ರಗತಿ ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="privacy_game_sharing_desc">ಅನುಮತಿಸಿದ ಆರೈಕೆದಾರರಿಗೆ ಆಟಗಳ ಪ್ರಗತಿ ಸಾರಾಂಶ ತೋರಿಸಿ.</string>
+    <string name="privacy_location_sharing">ತುರ್ತು SOS ಸಮಯದಲ್ಲಿ ಸ್ಥಳ ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="privacy_location_sharing_desc">ನೀವು ತುರ್ತು SOS ಒತ್ತಿದಾಗ ಮಾತ್ರ ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಕಳುಹಿಸಿ.</string>
+    <string name="privacy_connected_caregivers">ಸಂಪರ್ಕಿತ ಆರೈಕೆದಾರರು</string>
+    <string name="privacy_manage_permissions">ಅನುಮತಿಗಳನ್ನು ನಿರ್ವಹಿಸಿ</string>
+    <string name="privacy_revoke_access">ಪ್ರವೇಶ ರದ್ದುಗೊಳಿಸಿ</string>
+    <string name="privacy_revoke_title">ಆರೈಕೆದಾರರ ಪ್ರವೇಶ ರದ್ದುಗೊಳಿಸುವುದೇ?</string>
+    <string name="privacy_revoke_body">ಈ ಆರೈಕೆದಾರರು ತಕ್ಷಣವೇ ನಿಮ್ಮ ನೆನಪುಗಳು, ಔಷಧಿಗಳು, ದಿನಚರಿ, ಸಂದೇಶಗಳು ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳ ಪ್ರವೇಶವನ್ನು ಕಳೆದುಕೊಳ್ಳುತ್ತಾರೆ.</string>
+    <string name="privacy_least_privilege_note">ಅನುಮತಿಗಳನ್ನು ನೀವು ಮಾತ್ರ ನೀಡಬಹುದು ಅಥವಾ ರದ್ದುಗೊಳಿಸಬಹುದು. ಆರೈಕೆದಾರರು ತಾವಾಗಿಯೇ ಅನುಮತಿ ಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
+    <string name="privacy_reset_least_privilege">ಕನಿಷ್ಠ ಅನುಮತಿಗಳಿಗೆ ಮರುಹೊಂದಿಸಿ</string>
+    <string name="perm_view_memories">ನೆನಪುಗಳನ್ನು ನೋಡಿ</string>
+    <string name="perm_add_memories">ಹೊಸ ನೆನಪುಗಳನ್ನು ಸೇರಿಸಿ</string>
+    <string name="perm_edit_memories">ಇರುವ ನೆನಪುಗಳನ್ನು ಸಂಪಾದಿಸಿ</string>
+    <string name="perm_view_shared_diary">ಹಂಚಿದ ಡೈರಿ ಬರಹಗಳನ್ನು ನೋಡಿ</string>
+    <string name="perm_view_med_schedules">ಔಷಧಿ ವೇಳಾಪಟ್ಟಿ ನೋಡಿ</string>
+    <string name="perm_manage_med_schedules">ಔಷಧಿ ಜ್ಞಾಪನೆ ಸಮಯ ನಿರ್ವಹಿಸಿ</string>
+    <string name="perm_view_med_history">ಔಷಧಿ ಇತಿಹಾಸ ನೋಡಿ</string>
+    <string name="perm_view_routines">ದೈನಂದಿನ ದಿನಚರಿ ನೋಡಿ</string>
+    <string name="perm_view_moods">ಹಂಚಿದ ಮನಸ್ಥಿತಿ ದಾಖಲೆ ನೋಡಿ</string>
+    <string name="perm_view_games">ಆಟಗಳ ಪ್ರಗತಿ ನೋಡಿ</string>
+    <string name="perm_receive_sos">ತುರ್ತು SOS ಎಚ್ಚರಿಕೆಗಳನ್ನು ಪಡೆಯಿರಿ</string>
+    <string name="perm_view_sos_location">ತುರ್ತು SOS ಸಮಯದಲ್ಲಿ ಸ್ಥಳ ನೋಡಿ</string>
+
+    <!-- Stage 8: Data Management, Export & Deletion -->
+    <string name="screen_data_management">ಡೇಟಾ ನಿರ್ವಹಣೆ</string>
+    <string name="screen_export_data">ನನ್ನ ಡೇಟಾ ರಫ್ತು ಮಾಡಿ</string>
+    <string name="screen_delete_data">ವೈಯಕ್ತಿಕ ಡೇಟಾ ಅಳಿಸಿ</string>
+    <string name="screen_delete_account">ಖಾತೆ ಅಳಿಸಿ</string>
+    <string name="data_inventory_title">ನಿಮ್ಮ ಉಳಿಸಿದ ವೈಯಕ್ತಿಕ ದಾಖಲೆಗಳು</string>
+    <string name="data_export_button">ನನ್ನ ಡೇಟಾ ರಫ್ತು ಮಾಡಿ (JSON)</string>
+    <string name="data_export_desc">ನಿಮ್ಮ ಸ್ವಂತ ವೈಯಕ್ತಿಕ ದಾಖಲೆಗಳನ್ನು ಮಾತ್ರ ಒಳಗೊಂಡಿರುವ JSON ಪ್ರತಿಯನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ. ಇತರ ಬಳಕೆದಾರರ ಖಾಸಗಿ ಡೇಟಾ ಎಂದಿಗೂ ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="data_export_generate">JSON ರಫ್ತು ರಚಿಸಿ</string>
+    <string name="data_export_save_file">ಸಾಧನದಲ್ಲಿ JSON ಫೈಲ್ ಉಳಿಸಿ</string>
+    <string name="data_delete_selective_title">ಆಯ್ದ ವೈಯಕ್ತಿಕ ಡೇಟಾ ಅಳಿಸಿ</string>
+    <string name="data_delete_account_title">ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</string>
+    <string name="data_retention_notice">ಕಾನೂನು ಮತ್ತು ಭದ್ರತಾ ಸೂಚನೆ: ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಅಳಿಸುವುದರಿಂದ ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ದಾಖಲೆಗಳು, ಫೋಟೋಗಳು ಮತ್ತು ಸಂಪರ್ಕಗಳು ಸಕ್ರಿಯ ಸಂಗ್ರಹಣೆಯಿಂದ ತೆಗೆದುಹಾಕಲ್ಪಡುತ್ತವೆ. ಕಾನೂನಿನ ಪ್ರಕಾರ ಉಳಿಸಿಕೊಳ್ಳಬೇಕಾದ ದಾಖಲೆಗಳ ಅಳಿಸುವಿಕೆಯನ್ನು ನಾವು ಭರವಸೆ ನೀಡುವುದಿಲ್ಲ.</string>
+    <string name="delete_reauth_title">ಹಂತ 1: ನಿಮ್ಮ ಗುರುತನ್ನು ದೃಢೀಕರಿಸಿ</string>
+    <string name="delete_reauth_desc">ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುವ ಮೊದಲು, ದಯವಿಟ್ಟು Google ಮೂಲಕ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ ದೃಢೀಕರಿಸಿ.</string>
+    <string name="delete_reauth_button">Google ಮೂಲಕ ಮತ್ತೆ ದೃಢೀಕರಿಸಿ</string>
+    <string name="delete_reauth_verified">ಗುರುತು ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಈಗ ಶಾಶ್ವತ ಅಳಿಸುವಿಕೆಯನ್ನು ದೃಢೀಕರಿಸಬಹುದು.</string>
+    <string name="delete_type_confirm_label">ಶಾಶ್ವತ ಖಾತೆ ಅಳಿಸುವಿಕೆಯನ್ನು ದೃಢೀಕರಿಸಲು DELETE ಎಂದು ಟೈಪ್ ಮಾಡಿ</string>
+    <string name="delete_account_final_button">ನನ್ನ ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</string>
+</resources>

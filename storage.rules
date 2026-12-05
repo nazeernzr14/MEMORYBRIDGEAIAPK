@@ -1,0 +1,140 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default-deny: never publicly readable or writable
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidImageUpload(fileName) {
+      return fileName.size() >= 1 &&
+             fileName.size() <= 128 &&
+             request.resource != null &&
+             request.resource.size <= 5 * 1024 * 1024 &&
+             request.resource.contentType.matches('^image/(jpeg|png|webp)$');
+    }
+
+    // Cross-service consent check against the named Cloud Firestore database
+    function getConnection(patientUid, caregiverUid) {
+      return firestore.get(
+        /databases/ai-studio-android-kindred-e9f22a69-f3e8-4a1c-8dba-c5add1f2f0aa/documents/caregiverConnections/$(patientUid + '_' + caregiverUid)
+      );
+    }
+
+    function hasPatientConsent(patientUid, caregiverUid) {
+      let conn = getConnection(patientUid, caregiverUid);
+      return conn != null &&
+             conn.data.status == 'ACCEPTED' &&
+             conn.data.patientConsent == true;
+    }
+
+    // Mirrors Stage 8 granular caregiver permissions enforced in firestore.rules
+    function hasCaregiverPermission(patientUid, caregiverUid, permKey, fallbackIfAbsent) {
+      let conn = getConnection(patientUid, caregiverUid);
+      return conn != null &&
+             conn.data.status == 'ACCEPTED' &&
+             conn.data.patientConsent == true &&
+             (
+               (permKey in conn.data && conn.data[permKey] == true) ||
+               (!(permKey in conn.data) && fallbackIfAbsent)
+             );
+    }
+
+    function isDiarySharingEnabled(patientUid) {
+      let exists = firestore.exists(
+        /databases/ai-studio-android-kindred-e9f22a69-f3e8-4a1c-8dba-c5add1f2f0aa/documents/privacySettings/$(patientUid)
+      );
+      return !exists ||
+             firestore.get(
+               /databases/ai-studio-android-kindred-e9f22a69-f3e8-4a1c-8dba-c5add1f2f0aa/documents/privacySettings/$(patientUid)
+             ).data.diarySharing != false;
+    }
+
+    // 1. Authenticated owner-scoped user profile images
+    match /profileImages/{userId}/{fileName} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if isSignedIn() &&
+                      request.auth.uid == userId &&
+                      isValidImageUpload(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 2. Stage 3 Memory Book photos (enforces Stage 8 canViewMemories / canAddMemories / canEditMemories)
+    match /patients/{patientUid}/memories/{memoryId}/{fileName} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == patientUid ||
+        hasCaregiverPermission(patientUid, request.auth.uid, 'canViewMemories', true)
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidImageUpload(fileName) && (
+                         request.auth.uid == patientUid ||
+                         hasCaregiverPermission(patientUid, request.auth.uid, 'canAddMemories', false)
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidImageUpload(fileName) && (
+                         request.auth.uid == patientUid ||
+                         hasCaregiverPermission(patientUid, request.auth.uid, 'canEditMemories', false)
+                       );
+
+      allow delete: if isSignedIn() && (
+        request.auth.uid == patientUid ||
+        hasCaregiverPermission(patientUid, request.auth.uid, 'canEditMemories', false)
+      );
+    }
+
+    // 3. Stage 3 Important People portraits (Patient full control; Consented Caregiver read-only)
+    match /patients/{patientUid}/familyMembers/{personId}/{fileName} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == patientUid ||
+        hasPatientConsent(patientUid, request.auth.uid)
+      );
+
+      allow write: if isSignedIn() &&
+                      request.auth.uid == patientUid &&
+                      isValidImageUpload(fileName);
+
+      allow delete: if isSignedIn() && request.auth.uid == patientUid;
+    }
+
+    // 4. Stage 4 Medicine photos (enforces Stage 8 canViewMedicineSchedules)
+    match /patients/{patientUid}/medicines/{medicineId}/{fileName} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == patientUid ||
+        hasCaregiverPermission(patientUid, request.auth.uid, 'canViewMedicineSchedules', true)
+      );
+
+      allow write: if isSignedIn() &&
+                      request.auth.uid == patientUid &&
+                      isValidImageUpload(fileName);
+
+      allow delete: if isSignedIn() && request.auth.uid == patientUid;
+    }
+
+    // 5. Stage 5 Diary photos (Patient full control; Caregiver read ONLY when entry is SHARED_WITH_CAREGIVER,
+    //    canViewSharedDiary is granted, AND patient privacySettings.diarySharing is enabled)
+    match /patients/{patientUid}/diaryEntries/{entryId}/{fileName} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == patientUid ||
+        (
+          hasCaregiverPermission(patientUid, request.auth.uid, 'canViewSharedDiary', false) &&
+          isDiarySharingEnabled(patientUid) &&
+          firestore.get(
+            /databases/ai-studio-android-kindred-e9f22a69-f3e8-4a1c-8dba-c5add1f2f0aa/documents/diaryEntries/$(entryId)
+          ).data.privacy == 'SHARED_WITH_CAREGIVER'
+        )
+      );
+
+      allow write: if isSignedIn() &&
+                      request.auth.uid == patientUid &&
+                      isValidImageUpload(fileName);
+
+      allow delete: if isSignedIn() && request.auth.uid == patientUid;
+    }
+  }
+}
