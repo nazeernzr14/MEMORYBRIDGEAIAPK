@@ -1,14 +1,10 @@
 package com.example.ui.components
 
-import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -472,17 +468,6 @@ fun NotificationReadinessCard(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        isEnabled = granted && NotificationChannels.isNotificationPermissionGranted(context)
-        if (isEnabled) {
-            onStatusFeedback("Notifications enabled for reminders and care alerts.")
-        } else {
-            onStatusFeedback("Notifications remain off. You can turn them on in Android Settings anytime.")
-        }
-    }
-
     HealthcareCard(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -535,28 +520,18 @@ fun NotificationReadinessCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    PrimaryActionButton(
-                        text = "Allow Notifications",
-                        onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("enable_notifications_button")
-                    )
-                } else {
-                    SecondaryOutlinedButton(
-                        text = "Open Notification Settings",
-                        onClick = {
-                            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            }
-                            context.launchActivitySafely(intent)
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("open_notification_settings_button")
-                    )
-                }
+                PrimaryActionButton(
+                    text = "Open Notification Settings",
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        }
+                        context.launchActivitySafely(intent)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("open_notification_settings_button")
+                )
             }
         }
     }
