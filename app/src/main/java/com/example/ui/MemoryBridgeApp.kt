@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -595,7 +596,10 @@ private fun PatientDashboardShell(
     val messagingState by messagingViewModel.uiState.collectAsStateWithLifecycle()
 
     val voiceAssistantViewModel: VoiceAssistantViewModel = viewModel(
-        key = "patient_voice_${profile.uid}"
+        key = "patient_voice_${profile.uid}",
+        factory = VoiceAssistantViewModel.factory(
+            LocalContext.current.applicationContext as Application
+        )
     )
     val voiceState by voiceAssistantViewModel.uiState.collectAsStateWithLifecycle()
 
