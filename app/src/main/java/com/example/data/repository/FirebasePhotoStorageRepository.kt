@@ -212,9 +212,15 @@ class FirebasePhotoStorageRepository(context: Context) {
 
     private fun compressUriToJpegBytes(uri: Uri): ByteArray {
         val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        openPhotoInputStream(uri)?.use { stream ->
+
+        // With inJustDecodeBounds=true, BitmapFactory intentionally returns null after
+        // filling outWidth/outHeight. Check that the stream opened separately; do not
+        // interpret decodeStream's expected null return as a file-access failure.
+        val boundsStream = openPhotoInputStream(uri)
+            ?: throw IllegalArgumentException("Unable to open the selected photograph stream.")
+        boundsStream.use { stream ->
             BitmapFactory.decodeStream(stream, null, boundsOptions)
-        } ?: throw IllegalArgumentException("Android could not open the selected photograph.")
+        }
 
         val rawWidth = boundsOptions.outWidth
         val rawHeight = boundsOptions.outHeight
