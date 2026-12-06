@@ -1,6 +1,6 @@
 package com.example.ui.screens
 
-import android.content.Intent
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -77,6 +77,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,6 +90,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import coil.compose.AsyncImage
 import com.example.data.model.FamilyMember
 import com.example.data.model.MemoryCategory
@@ -108,6 +114,40 @@ import com.example.viewmodel.MemoryBookUiState
 private enum class MemoryHubSection {
     MEMORIES,
     IMPORTANT_PEOPLE
+}
+
+/**
+ * Copies a provider-backed gallery URI into app-private cache immediately.
+ * Uploads then read a stable local file instead of relying on a gallery/provider URI
+ * remaining available after the picker closes.
+ */
+private fun copyPhotoToAppCache(context: Context, sourceUri: Uri): Uri {
+    val input = context.contentResolver.openInputStream(sourceUri)
+        ?: throw IOException("Android returned no readable stream for the selected photo.")
+
+    val targetDir = File(context.cacheDir, "memory-photo-imports")
+    if (!targetDir.exists() && !targetDir.mkdirs()) {
+        input.close()
+        throw IOException("Could not prepare temporary photo storage.")
+    }
+
+    val targetFile = File(
+        targetDir,
+        "memory_photo_${System.currentTimeMillis()}_${System.nanoTime()}.img"
+    )
+
+    try {
+        input.use { source ->
+            targetFile.outputStream().use { output -> source.copyTo(output) }
+        }
+        if (targetFile.length() <= 0L) {
+            throw IOException("The selected photo file is empty.")
+        }
+        return Uri.fromFile(targetFile)
+    } catch (error: Exception) {
+        targetFile.delete()
+        throw error
+    }
 }
 
 private sealed interface MemoryHubView {
@@ -949,8 +989,9 @@ private fun MemoryEditorScreen(
 ) {
     BackHandler { if (!isSaving) onBack() }
 
-    // Keep gallery URI access valid while the selected photographs are uploaded.
-    val contentResolver = LocalContext.current.contentResolver
+    val context = LocalContext.current
+    val photoImportScope = rememberCoroutineScope()
+    var isPreparingPhotos by remember { mutableStateOf(false) }
 
     val initialPhotos = remember(existingMemory) {
         if (existingMemory == null) {
@@ -982,8 +1023,8 @@ private fun MemoryEditorScreen(
     val totalPhotoCount = keptRemotePhotos.size + newLocalUris.size
     val remainingPhotoSlots = (5 - totalPhotoCount).coerceAtLeast(0)
 
-    // ACTION_OPEN_DOCUMENT grants persistable URI access, which is more reliable
-    // for photos that are uploaded after the gallery picker has closed.
+    // Copy provider-backed selections into app-private storage immediately so the
+    // later Firebase upload does not depend on a temporary gallery/document URI grant.
     val multiPhotoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -993,19 +1034,32 @@ private fun MemoryEditorScreen(
                 onShowMessage("Maximum 5 photographs per memory reached.")
             } else {
                 val added = uris.take(allowed)
-                added.forEach { uri ->
-                    // Photo Picker grants temporary access by default. Persist read access
-                    // so the URI remains readable when the user presses Save.
-                    runCatching {
-                        contentResolver.takePersistableUriPermission(
-                            uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
+                isPreparingPhotos = true
+                photoImportScope.launch {
+                    val results = withContext(Dispatchers.IO) {
+                        added.map { uri ->
+                            runCatching { copyPhotoToAppCache(context, uri) }
+                        }
                     }
-                }
-                newLocalUris = newLocalUris + added
-                if (uris.size > allowed) {
-                    onShowMessage("Added $allowed photo(s). Maximum 5 photos per memory.")
+                    val copiedUris = results.mapNotNull { it.getOrNull() }
+                    val failures = results.mapNotNull { it.exceptionOrNull() }
+                    newLocalUris = newLocalUris + copiedUris
+                    isPreparingPhotos = false
+
+                    if (failures.isNotEmpty()) {
+                        android.util.Log.e(
+                            "MemoryBridgePhotos",
+                            "Could not copy selected photo into app cache",
+                            failures.first()
+                        )
+                        val detail = failures.first().localizedMessage
+                            ?.takeIf { it.isNotBlank() }
+                            ?: failures.first()::class.java.simpleName
+                        onShowMessage("Could not read selected photo: $detail")
+                    }
+                    if (uris.size > allowed) {
+                        onShowMessage("Added $allowed photo(s). Maximum 5 photos per memory.")
+                    }
                 }
             }
         }
@@ -1180,7 +1234,10 @@ private fun MemoryEditorScreen(
                                 model = uri,
                                 badge = "Ready",
                                 enabled = !isSaving,
-                                onRemove = { newLocalUris = newLocalUris - uri }
+                                onRemove = {
+                                    uri.path?.let { File(it).delete() }
+                                    newLocalUris = newLocalUris - uri
+                                }
                             )
                         }
                     }
@@ -1190,12 +1247,26 @@ private fun MemoryEditorScreen(
                     SecondaryOutlinedButton(
                         text = "Select Photographs from Gallery",
                         leadingIcon = Icons.Rounded.AddPhotoAlternate,
-                        enabled = !isSaving,
+                        enabled = !isSaving && !isPreparingPhotos,
                         onClick = {
                             multiPhotoPicker.launch(arrayOf("image/*"))
                         },
                         modifier = Modifier.testTag("pick_memory_photos_button")
                     )
+                }
+
+                if (isPreparingPhotos) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                        Text(
+                            text = "Preparing selected photographs...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 if (uploadProgress != null) {
@@ -1233,7 +1304,7 @@ private fun MemoryEditorScreen(
             PrimaryActionButton(
                 text = if (existingMemory == null) "Save Memory" else "Save Changes",
                 leadingIcon = Icons.Rounded.Save,
-                isLoading = isSaving,
+                isLoading = isSaving || isPreparingPhotos,
                 onClick = {
                     val titleCheck = ValidationUtils.validateMemoryTitle(title)
                     val descCheck = ValidationUtils.validateMemoryDescription(description)
