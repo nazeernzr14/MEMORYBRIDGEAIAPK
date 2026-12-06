@@ -136,8 +136,10 @@ class MemoryBookViewModel(
 
             val targetMemoryId = existingMemory?.resolvedId?.ifBlank { null } ?: memoryRepository.newMemoryId()
             val newlyUploaded = mutableListOf<UploadedPhoto>()
+            var photoUploadSkipped = false
 
-            // Upload newly picked Android gallery photographs to Firebase Storage
+            // Photos are optional: keep saving the memory even when Firebase Storage
+            // is unavailable. Existing saved photos remain attached to the memory.
             val totalUploads = newLocalPhotoUris.size
             for ((index, uri) in newLocalPhotoUris.withIndex()) {
                 val uploadResult = photoStorageRepository.uploadMemoryPhoto(
@@ -150,18 +152,14 @@ class MemoryBookViewModel(
                     }
                 )
                 if (uploadResult.isFailure) {
-                    // Roll back any photos uploaded earlier in this failed attempt
+                    // Treat the new photo attachments as optional. Roll back any partial
+                    // uploads from this attempt, then continue saving the text memory.
                     if (newlyUploaded.isNotEmpty()) {
                         photoStorageRepository.deleteStoragePaths(newlyUploaded.map { it.storagePath })
+                        newlyUploaded.clear()
                     }
-                    _uiState.update {
-                        it.copy(
-                            isSaving = false,
-                            uploadProgress = null,
-                            statusMessage = mapError(uploadResult.exceptionOrNull()!!)
-                        )
-                    }
-                    return@launch
+                    photoUploadSkipped = true
+                    break
                 }
                 newlyUploaded += uploadResult.getOrThrow()
             }
@@ -212,7 +210,11 @@ class MemoryBookViewModel(
                     it.copy(
                         isSaving = false,
                         uploadProgress = null,
-                        statusMessage = if (existingMemory == null) "Memory saved to Memory Book." else "Memory updated."
+                        statusMessage = when {
+                            photoUploadSkipped -> "Memory saved without the selected photos. You can add photos later when photo storage is available."
+                            existingMemory == null -> "Memory saved to Memory Book."
+                            else -> "Memory updated."
+                        }
                     )
                 }
                 onSuccess()
