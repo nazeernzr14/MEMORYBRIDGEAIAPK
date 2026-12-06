@@ -1273,6 +1273,8 @@ private fun CaregiverDashboardShell(
                     isSubmitting = isSubmitting,
                     dailySummary = cgDailySummary,
                     onSelectPatient = onSelectPatient,
+                    onOpenConnections = { navigateToTab(MemoryBridgeRoutes.CAREGIVER_CONNECTIONS) },
+                    onOpenAccount = { navigateToTab(MemoryBridgeRoutes.CAREGIVER_ACCOUNT) },
                     onOpenEmergencyAlerts = { navigateToTab(MemoryBridgeRoutes.CAREGIVER_ALERTS) },
                     onOpenPatientChat = { navigateToTab(MemoryBridgeRoutes.CAREGIVER_CHAT) },
                     onOpenDailyLife = { navigateToTab(MemoryBridgeRoutes.CAREGIVER_DAILY_LIFE) },
