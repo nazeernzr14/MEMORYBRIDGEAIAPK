@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,6 +84,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -948,6 +950,9 @@ private fun MemoryEditorScreen(
 ) {
     BackHandler { if (!isSaving) onBack() }
 
+    // Keep gallery URI access valid while the selected photographs are uploaded.
+    val contentResolver = LocalContext.current.contentResolver
+
     val initialPhotos = remember(existingMemory) {
         if (existingMemory == null) {
             emptyList()
@@ -987,6 +992,16 @@ private fun MemoryEditorScreen(
                 onShowMessage("Maximum 5 photographs per memory reached.")
             } else {
                 val added = uris.take(allowed)
+                added.forEach { uri ->
+                    // Photo Picker grants temporary access by default. Persist read access
+                    // so the URI remains readable when the user presses Save.
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                }
                 newLocalUris = newLocalUris + added
                 if (uris.size > allowed) {
                     onShowMessage("Added $allowed photo(s). Maximum 5 photos per memory.")
