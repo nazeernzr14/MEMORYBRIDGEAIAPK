@@ -157,6 +157,11 @@ class FirebasePhotoStorageRepository(context: Context) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: StorageException) {
+            android.util.Log.e(
+                "MemoryBridgeStorage",
+                "Firebase Storage photo upload failed (code=${e.errorCode})",
+                e
+            )
             val friendly = when (e.errorCode) {
                 StorageException.ERROR_NOT_AUTHORIZED ->
                     "Photo upload denied by Firebase Storage rules. Verify patient consent or deploy storage.rules."
@@ -167,6 +172,11 @@ class FirebasePhotoStorageRepository(context: Context) {
             }
             Result.failure(IllegalStateException(friendly, e))
         } catch (e: Exception) {
+            android.util.Log.e(
+                "MemoryBridgeStorage",
+                "Photo processing or upload failed",
+                e
+            )
             Result.failure(
                 IllegalStateException(
                     e.localizedMessage ?: "Unable to upload photograph right now.",
