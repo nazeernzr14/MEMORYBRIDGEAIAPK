@@ -16,6 +16,7 @@ import com.example.data.repository.MemoryBridgeRepository
 import com.example.firebase.unwrapFirestoreError
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,6 +56,8 @@ class MemoryBridgeViewModel(
     private val authEmail: String
 ) : ViewModel() {
 
+    private var sessionObservationJob: Job? = null
+
     private val _uiState = MutableStateFlow(MemoryBridgeUiState())
     val uiState: StateFlow<MemoryBridgeUiState> = _uiState.asStateFlow()
 
@@ -63,7 +66,8 @@ class MemoryBridgeViewModel(
     }
 
     private fun observeSession() {
-        viewModelScope.launch {
+        sessionObservationJob?.cancel()
+        sessionObservationJob = viewModelScope.launch {
             val profileFlow = repository.observeUserProfile(uid)
             val connectionsFlow = repository.observeConnectionsForUser(uid)
                 .catch { error ->
