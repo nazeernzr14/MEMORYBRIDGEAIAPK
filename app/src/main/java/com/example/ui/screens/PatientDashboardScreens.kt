@@ -89,6 +89,7 @@ import com.example.ui.components.CareCodeCard
 import com.example.ui.components.ConnectionStatusPill
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.HealthcareCard
+import com.example.ui.components.HomeFeatureTile
 import com.example.ui.components.NotificationReadinessCard
 import com.example.ui.components.PrimaryActionButton
 import com.example.ui.components.SecondaryOutlinedButton
@@ -348,6 +349,90 @@ fun PatientHomeScreen(
                     },
                     modifier = Modifier.testTag("patient_hear_today_button")
                 )
+            }
+        }
+
+
+        // Main feature hub: clear, large shortcuts to every patient feature.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "All Features",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Choose a card to open what you need.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "Medicines",
+                        description = "$activeMedicineCount active",
+                        icon = Icons.Rounded.Medication,
+                        onClick = onOpenMedicines,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomeFeatureTile(
+                        title = "Memories & Faces",
+                        description = "$memoryCount memories • $peopleCount people",
+                        icon = Icons.Rounded.PhotoLibrary,
+                        onClick = onOpenMemories,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "Daily Routine",
+                        description = "Diary, calendar & tasks",
+                        icon = Icons.Rounded.Schedule,
+                        onClick = onOpenDailyLife,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomeFeatureTile(
+                        title = "Brain Activities",
+                        description = "$gamesPlayedToday played today",
+                        icon = Icons.Rounded.Extension,
+                        onClick = onOpenGames,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "AI Assistant",
+                        description = "Ask or speak a question",
+                        icon = Icons.Rounded.Mic,
+                        onClick = onOpenVoiceAssistant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomeFeatureTile(
+                        title = "Family Connections",
+                        description = "$acceptedCount connected",
+                        icon = Icons.Rounded.Groups,
+                        onClick = onOpenFamilyConnections,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "Message Caregiver",
+                        description = "Chat with trusted family",
+                        icon = Icons.AutoMirrored.Rounded.Chat,
+                        onClick = onOpenCaregiverChat,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomeFeatureTile(
+                        title = "Emergency Help",
+                        description = if (hasActiveSos) "An SOS alert is active" else "Safe places & SOS",
+                        icon = Icons.Rounded.Emergency,
+                        onClick = onOpenEmergencySos,
+                        modifier = Modifier.weight(1f),
+                        isEmergency = true
+                    )
+                }
             }
         }
 
@@ -654,42 +739,6 @@ fun PatientHomeScreen(
             }
         }
 
-        // 5. Large, Clear Quick Tiles (Medicines, Life Story & Faces, Family Support)
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                QuickSummaryTile(
-                    icon = Icons.Rounded.Medication,
-                    count = activeMedicineCount.toString(),
-                    label = "Medicines",
-                    onClick = onOpenMedicines,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_medicines_tile")
-                )
-                QuickSummaryTile(
-                    icon = Icons.Rounded.PhotoLibrary,
-                    count = memoryCount.toString(),
-                    label = "Life Story",
-                    onClick = onOpenMemories,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_memories_tile")
-                )
-                QuickSummaryTile(
-                    icon = Icons.Rounded.Face,
-                    count = peopleCount.toString(),
-                    label = "Faces",
-                    onClick = onOpenMemories,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_caregivers_tile")
-                )
-            }
-        }
-
         // 6. Pending Caregiver Consent Requests
         if (pendingRequests.isNotEmpty()) {
             item {
@@ -705,62 +754,6 @@ fun PatientHomeScreen(
                     isSubmitting = isSubmitting,
                     onApprove = { allowEdit -> onApproveConnection(request, allowEdit) },
                     onReject = { onRejectConnection(request) }
-                )
-            }
-        }
-
-        // 7. Familiar Faces, Life Story, Medicines, Gentle Brain Activities & Caregiver Shortcuts
-        item {
-            HealthcareCard {
-                Text(
-                    text = "Explore Comfortably",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "$peopleCount Familiar Faces, $memoryCount Life Story memories, $activeRoutineCount daily routines, and $acceptedCount connected caregivers.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                PrimaryActionButton(
-                    text = "My Memories & Familiar Faces",
-                    leadingIcon = Icons.Rounded.PhotoLibrary,
-                    onClick = onOpenMemories,
-                    modifier = Modifier.testTag("home_open_memory_book_button")
-                )
-                PrimaryActionButton(
-                    text = "Daily Routines, Diary & Calendar",
-                    leadingIcon = Icons.Rounded.Schedule,
-                    onClick = onOpenDailyLife,
-                    modifier = Modifier.testTag("home_explore_daily_life_button")
-                )
-                PrimaryActionButton(
-                    text = if (gamesPlayedToday > 0) {
-                        "Gentle Brain Activities ($gamesPlayedToday Played Today)"
-                    } else {
-                        "Gentle Brain Activities"
-                    },
-                    leadingIcon = Icons.Rounded.Extension,
-                    onClick = onOpenGames,
-                    modifier = Modifier.testTag("home_open_games_button")
-                )
-                SecondaryOutlinedButton(
-                    text = "My Medicines & Schedule",
-                    leadingIcon = Icons.Rounded.Medication,
-                    onClick = onOpenMedicines,
-                    modifier = Modifier.testTag("home_open_medicines_button")
-                )
-                SecondaryOutlinedButton(
-                    text = "Message My Family Caregiver",
-                    leadingIcon = Icons.AutoMirrored.Rounded.Chat,
-                    onClick = onOpenCaregiverChat,
-                    modifier = Modifier.testTag("home_caregiver_chat_button")
-                )
-                SecondaryOutlinedButton(
-                    text = "My Family Connections",
-                    leadingIcon = Icons.Rounded.Groups,
-                    onClick = onOpenFamilyConnections,
-                    modifier = Modifier.testTag("home_open_family_button")
                 )
             }
         }
