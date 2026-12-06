@@ -14,6 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -186,12 +189,32 @@ class FirebasePhotoStorageRepository(context: Context) {
         }
     }
 
+    /**
+     * Open our copied app-private file URIs directly. ContentResolver is used
+     * only for provider-backed content URIs returned by Android document providers.
+     */
+    private fun openPhotoInputStream(uri: Uri): InputStream? {
+        return when (uri.scheme) {
+            "file" -> {
+                val path = uri.path
+                    ?: throw IllegalArgumentException("Selected photo file path is missing.")
+                val file = File(path)
+                if (!file.isFile || !file.canRead()) {
+                    throw IllegalArgumentException(
+                        "The app's temporary photo copy is missing or unreadable."
+                    )
+                }
+                FileInputStream(file)
+            }
+            else -> appContext.contentResolver.openInputStream(uri)
+        }
+    }
+
     private fun compressUriToJpegBytes(uri: Uri): ByteArray {
-        val resolver = appContext.contentResolver
         val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { stream ->
+        openPhotoInputStream(uri)?.use { stream ->
             BitmapFactory.decodeStream(stream, null, boundsOptions)
-        } ?: throw IllegalArgumentException("Unable to read the selected photograph.")
+        } ?: throw IllegalArgumentException("Android could not open the selected photograph.")
 
         val rawWidth = boundsOptions.outWidth
         val rawHeight = boundsOptions.outHeight
@@ -206,9 +229,9 @@ class FirebasePhotoStorageRepository(context: Context) {
         }
 
         val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        val decoded = resolver.openInputStream(uri)?.use { stream ->
+        val decoded = openPhotoInputStream(uri)?.use { stream ->
             BitmapFactory.decodeStream(stream, null, decodeOptions)
-        } ?: throw IllegalArgumentException("Unable to decode the selected photograph.")
+        } ?: throw IllegalArgumentException("Android could not decode the selected photograph.")
 
         val scaledBitmap = scaleBitmapIfNeeded(decoded, MAX_DIMENSION_PX)
         if (scaledBitmap !== decoded) {
