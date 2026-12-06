@@ -1,6 +1,8 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,6 +77,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -241,9 +245,22 @@ private val CaregiverDestinations = listOf(
     )
 )
 
+
+private fun findActivityResultRegistryOwner(context: Context): ActivityResultRegistryOwner {
+    var current: Context? = context
+    while (current != null) {
+        if (current is ActivityResultRegistryOwner) return current
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    error("MemoryBridgeApp must be hosted inside an ActivityResultRegistryOwner.")
+}
+
 @Composable
 fun MemoryBridgeApp() {
     val activityContext = LocalContext.current
+    val activityResultRegistryOwner = remember(activityContext) {
+        findActivityResultRegistryOwner(activityContext)
+    }
     val credentialManager = remember(activityContext) { CredentialManager.create(activityContext) }
     val scope = rememberCoroutineScope()
 
@@ -280,6 +297,7 @@ fun MemoryBridgeApp() {
     }
 
     CompositionLocalProvider(
+        LocalActivityResultRegistryOwner provides activityResultRegistryOwner,
         LocalActivityContext provides activityContext,
         LocalContext provides localizedContext
     ) {
