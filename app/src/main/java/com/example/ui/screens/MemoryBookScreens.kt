@@ -1207,14 +1207,14 @@ private fun MemoryEditorScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Photographs ($totalPhotoCount / 5)",
+                        text = "Photographs (Optional) ($totalPhotoCount / 5)",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 Text(
-                    text = "Choose photographs from Gallery or Files. Photos are securely uploaded to Firebase Storage.",
+                    text = "Adding photos is optional. You can save this memory without a photo. Selected photos will be uploaded when Firebase Storage is available.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
