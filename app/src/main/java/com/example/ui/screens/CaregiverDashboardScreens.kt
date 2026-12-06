@@ -67,6 +67,7 @@ import com.example.data.model.UserProfile
 import com.example.ui.components.ConnectionStatusPill
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.HealthcareCard
+import com.example.ui.components.HomeFeatureTile
 import com.example.ui.components.NotificationReadinessCard
 import com.example.ui.components.PrimaryActionButton
 import com.example.ui.components.SecondaryOutlinedButton
@@ -98,6 +99,8 @@ fun CaregiverHomeScreen(
     isSubmitting: Boolean,
     dailySummary: CaregiverDailySupportSummary = CaregiverDailySupportSummary(),
     onSelectPatient: (String) -> Unit,
+    onOpenConnections: () -> Unit,
+    onOpenAccount: () -> Unit,
     onOpenEmergencyAlerts: () -> Unit,
     onOpenPatientChat: () -> Unit,
     onOpenDailyLife: () -> Unit,
@@ -181,6 +184,90 @@ fun CaregiverHomeScreen(
                         contentColor = MaterialTheme.colorScheme.onError,
                         onClick = onOpenEmergencyAlerts,
                         modifier = Modifier.testTag("caregiver_urgent_sos_button")
+                    )
+                }
+            }
+        }
+
+
+        // Caregiver feature hub: the primary tools stay visible from the home screen.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Care Tools",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Choose a card to open a feature.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "Connections",
+                        description = "${approvedConnections.size} connected • ${pendingInvitations.size} invitations",
+                        icon = Icons.Rounded.Groups,
+                        onClick = onOpenConnections,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomeFeatureTile(
+                        title = "Messages",
+                        description = "Chat with your loved one",
+                        icon = Icons.AutoMirrored.Rounded.Chat,
+                        onClick = onOpenPatientChat,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "Medicines",
+                        description = if (activeConnection == null) "Connect a patient first" else "Schedules & medicine history",
+                        icon = Icons.Rounded.Medication,
+                        onClick = onOpenMedicines,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomeFeatureTile(
+                        title = "Daily Routine",
+                        description = "Tasks, diary & appointments",
+                        icon = Icons.Rounded.CalendarMonth,
+                        onClick = onOpenDailyLife,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "Brain Activities",
+                        description = "View activity progress",
+                        icon = Icons.Rounded.Extension,
+                        onClick = onOpenGames,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomeFeatureTile(
+                        title = "Life Story & Faces",
+                        description = "View shared memories",
+                        icon = Icons.Rounded.PhotoLibrary,
+                        onClick = onOpenMemories,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeFeatureTile(
+                        title = "Emergency Alerts",
+                        description = if (activeSosAlertsCount > 0) "${activeSosAlertsCount} active alert(s)" else "Review urgent requests",
+                        icon = Icons.Rounded.Emergency,
+                        onClick = onOpenEmergencyAlerts,
+                        modifier = Modifier.weight(1f),
+                        isEmergency = activeSosAlertsCount > 0
+                    )
+                    HomeFeatureTile(
+                        title = "Caregiver Settings",
+                        description = "Profile & preferences",
+                        icon = Icons.Rounded.Person,
+                        onClick = onOpenAccount,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
