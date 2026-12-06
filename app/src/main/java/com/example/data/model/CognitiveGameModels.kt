@@ -157,7 +157,6 @@ data class GameCatalogItem(
 @Keep
 @IgnoreExtraProperties
 data class GameSession(
-    @DocumentId
     val sessionId: String = "",
     val patientUid: String = "",
     val gameId: String = "",
