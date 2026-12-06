@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -983,8 +982,10 @@ private fun MemoryEditorScreen(
     val totalPhotoCount = keptRemotePhotos.size + newLocalUris.size
     val remainingPhotoSlots = (5 - totalPhotoCount).coerceAtLeast(0)
 
+    // ACTION_OPEN_DOCUMENT grants persistable URI access, which is more reliable
+    // for photos that are uploaded after the gallery picker has closed.
     val multiPhotoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
+        contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
             val allowed = (5 - keptRemotePhotos.size - newLocalUris.size).coerceAtLeast(0)
@@ -1159,7 +1160,7 @@ private fun MemoryEditorScreen(
                 }
 
                 Text(
-                    text = "Select personal photographs from your Android gallery. Photos are securely uploaded to Firebase Storage.",
+                    text = "Choose photographs from Gallery or Files. Photos are securely uploaded to Firebase Storage.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1191,9 +1192,7 @@ private fun MemoryEditorScreen(
                         leadingIcon = Icons.Rounded.AddPhotoAlternate,
                         enabled = !isSaving,
                         onClick = {
-                            multiPhotoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
+                            multiPhotoPicker.launch(arrayOf("image/*"))
                         },
                         modifier = Modifier.testTag("pick_memory_photos_button")
                     )
